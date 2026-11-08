@@ -11,6 +11,8 @@ permalink: /
 
 **Japanese version: [README-jp.md](README-jp.md)**
 
+> 📖 For a cleaner reading experience, view the documentation on GitHub Pages: **<https://t-ishii66.github.io/tiny-itron/>**
+
 A custom bare-metal RTOS (real-time operating system) kernel for i386 (x86/IA-32) based on the [Micro ITRON 4.0 (μITRON)](https://www.ertl.jp/ITRON/SPEC/mitron4-e.html) specification. Features SMP (2 CPUs), preemptive multitasking, and full interrupt handling with context switching — all running on QEMU.
 Originally created around 2000 as a hobby project; several changes were made to publish the kernel on GitHub.
 It's a toy OS kernel, but you can try it immediately in a QEMU virtual environment. If you're looking for a textbook-style kernel study, this project may not have much to offer. However, if you enjoy programming and want to learn how boot sectors, GDT/IDT setup, and task scheduling actually work at the hardware level, we hope this can be of help.
@@ -20,11 +22,10 @@ AI was used to create the documentation. We believe it was generated mostly corr
 
 <!-- SEO intro added by setup-github-pages; review and adjust -->
 
-If you have ever wanted to **read and run a real OS kernel end-to-end** —
-build your own **bare-metal RTOS** from scratch, understand how
-**boot sector**, **GDT/IDT/TSS setup**, **paging**, and **task scheduling**
-fit together on **i386 (x86/IA-32)**, or learn **SMP** and
-**context switching** by tracing a small but real example — this
+If you have ever wanted to **read and run a real OS kernel end-to-end**,
+understand how **boot sector**, **GDT/IDT/TSS setup**, **paging**, and
+**task scheduling** fit together on **i386 (x86/IA-32)**, or learn **SMP**
+and **context switching** from a small but real example — this
 **custom OS kernel** is for you. Topics covered include
 the **Micro ITRON 4.0 (μITRON)** syscall style, **preemptive multitasking**,
 **interrupt handling** with **PIC / APIC**, **semaphores** and
@@ -293,7 +294,7 @@ docs/
 
 ## Documentation
 
-Available in Japanese (`docs/jp/`) and English (`docs/en/`). `docs/jp/refs/` also contains per-file detailed references.
+Available in Japanese (`docs/jp/`) and English (`docs/en/`). `docs/en/refs/` also contains per-file detailed references.
 
 | Document | Contents |
 |---|---|
@@ -312,7 +313,7 @@ Available in Japanese (`docs/jp/`) and English (`docs/en/`). `docs/jp/refs/` als
 | [vga-text-mode.md](docs/en/vga-text-mode.md) | VGA text mode programming |
 | [gdb-debugging.md](docs/en/gdb-debugging.md) | GDB debugging guide |
 | [source-guide.md](docs/en/source-guide.md) | Source file reference |
-| [docs/jp/refs/](docs/jp/refs/) | Per-file detailed reference (Japanese only) |
+| [docs/refs/](docs/en/refs/) | Per-file detailed reference |
 
 ## ITRON Syscall Status
 

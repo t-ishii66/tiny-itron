@@ -15,8 +15,8 @@ This is possible because the VGA controller scans the VRAM contents at a fixed
 interval (the vertical refresh, typically 60 Hz) and converts each byte pair
 into a pixel pattern based on the font ROM and attribute information, then
 outputs it to the display. From the CPU's perspective, VRAM can be accessed
-just like ordinary memory, and whatever is written will be reflected on screen
-at the next refresh.
+just like ordinary memory, and whatever is written is reflected on screen
+as of the next refresh, the moment it is written.
 
 ---
 
@@ -148,9 +148,9 @@ i386/io.h:
 static void video_set_6845(unsigned short reg, unsigned short val)
 {
     video_wait();                              /* Wait for vertical retrace */
-    outb(IO_6845, reg & 0xff);                /* Register number (high byte) */
+    outb(IO_6845, reg & 0xff);                /* Register number (for high byte) */
     outb(IO_6845 + 1, (val >> 8) & 0xff);    /* Value high byte */
-    outb(IO_6845, (reg + 1) & 0xff);         /* Register number (low byte) */
+    outb(IO_6845, (reg + 1) & 0xff);         /* Register number (for low byte) */
     outb(IO_6845 + 1, val & 0xff);           /* Value low byte */
 }
 ```
@@ -267,8 +267,8 @@ Normal scrolling (when `scrolltop` is within VRAM range):
 
 G_HEIGHT is 26 (25 + 1) to provide this one extra row of headroom during
 scrolling. When `scrolltop > 80 * 25` (exceeding 2000 characters), the buffer
-end is reached, so the entire VRAM is copied back to the beginning and the
-position is reset.
+end is reached, so the entire VRAM is copied and the display is rewound
+to the beginning.
 
 ---
 
@@ -310,7 +310,7 @@ void printk(char *s, ...)
 ISR handlers (such as `c_intr_irq0`) are called while already holding
 `kernel_lk`. If `printk` also tried to acquire `kernel_lk`, calling `printk`
 from within an ISR would cause an **immediate deadlock on the same CPU**
-(since `xchgl` spinlocks are non-reentrant). For this reason, VGA output
+(since `xchgl` spinlocks are non-recursive). For this reason, VGA output
 uses a separate lock variable, `video_lk`.
 
 In the current runtime code, there are no places where `printk` is called

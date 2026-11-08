@@ -172,7 +172,7 @@ In `kernel/user.c`, Task 1 and Task 3 alternate execution using
 /* first_task (Task 1) — kernel/user.c */
 void first_task(void)
 {
-    /* ... create semaphore, Task 3, etc. ... */
+    /* ... create semaphore and Task 3 ... */
 
     while (1) {
         task_count[1]++;
@@ -585,7 +585,7 @@ in `kernel/` but are not called from the demo**:
 | Cyclic handlers | `cre_cyc`, `sta_cyc`, `stp_cyc` | Periodically invoked functions |
 | Alarm handlers | `cre_alm`, `sta_alm`, `stp_alm` | Functions invoked at a specified time |
 | Task exceptions | `def_tex`, `ras_tex` | Asynchronous exception notification to tasks |
-| Overrun handlers | `def_ovr`, `sta_ovr` | CPU time monitoring |
+| Overrun | `def_ovr`, `sta_ovr` | CPU time monitoring |
 
 If you are interested in these features, refer to the corresponding source files
 under `kernel/` (e.g., `kernel/sys_flg.c`, `kernel/sys_mbx.c`, `kernel/sys_mtx.c`).

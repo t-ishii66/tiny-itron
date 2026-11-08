@@ -615,8 +615,8 @@ Therefore:
 - If a task on CPU 0 calls `sig_sem()`, it is processed on CPU 0
 - `get_apic_index()` correctly returns "the calling CPU" inside syscall handlers
 
-tiny-itron leverages this property by using the `apic` argument
-(= `get_apic_index()`) throughout the kernel in syscall handlers.
+tiny-itron leverages this property by passing the `apic` argument of the
+syscall handler (= `get_apic_index()`) throughout the kernel.
 
 ---
 

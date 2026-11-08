@@ -66,7 +66,7 @@ c_intr_irq0 (interrupt.c):
   |  v
   |  timer_intr (timer.c):
   |    timer_ticks++; screen update
-  |    sched_timeout(0, 1)   <- * Timeout queue processing (described below)
+  |    sched_timeout(0, 1)   <- ★ Timeout queue processing (described below)
   |       |
   |       +- If there are expired entries:
   |       |    tskstat = TTS_RDY, sched_ins(), proc_set_return_value(E_TMOUT)
@@ -82,7 +82,7 @@ intr_return (intr.s):
   call intr_leave            <- k_nest[0]--, task switch decision if it reaches 0
   |
   v
-intr_leave (intr.s):                    * Only when k_nest[0] == 0
+intr_leave (intr.s):                    ※ Only when k_nest[0] == 0
   (1) Save ESP to current_proc[0]->kern_esp
   (2) Call sched_next_tsk_check(0)
   |    +- If next_tsk_flag[0] is 1, call sched_do_next_tsk(0):
@@ -180,7 +180,7 @@ Traverse: tp=[3], 2 < 3  -> insert here
           Adjust tp onward: [3] -> [3-2=1], [10] -> unchanged
 
 Result: [5] -> [2] -> [1] -> [10]
-        Absolute values: 5, 7, 8, 18  (checkmark)
+        Absolute values: 5, 7, 8, 18 ✓
 ```
 
 ## Per-Tick Processing: sched_timeout
@@ -221,7 +221,7 @@ Removing [2]:
   Add delta=2 to the next [10] -> [10+2=12]
 
 After removal: [5] -> [12]
-               Absolute values: 5, 17  (checkmark)  (entry at tick 7 is gone, 17 is preserved)
+               Absolute values: 5, 17 ✓  (entry at tick 7 is gone, 17 is preserved)
 ```
 
 `sched_timeout_rem` removes by direct pointer and resets tlink to

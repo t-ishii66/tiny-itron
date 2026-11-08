@@ -216,7 +216,7 @@ target remote :1234
 # set print pretty on
 # Display arrays with one element per line
 # set print array on
-# Set element display limit to unlimited (default is 200)
+# Set the number of displayed array/string elements to unlimited (default is 200)
 # set print elements 0
 
 # Set a breakpoint at main right after kernel startup

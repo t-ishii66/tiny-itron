@@ -129,7 +129,7 @@ Task 1 (first_task) starts                     Task 2 (second_task) starts
 Key points:
 
 - **Initialization order**: The order `itron_init()` → `proc_init()` is mandatory.
-  If reversed, `tsk_init()` would overwrite the state set by `proc_init()`.
+  If reversed, `tsk_init()` would wipe out the state set by `proc_init()`.
 - **Unified task startup**: Even the first task starts via `ltr` + `RESTORE_ALL` + `iret`.
   Hardware TSS switching via `ljmp` is not used.
 - **Ring transition**: The kernel runs in Ring 0, but user tasks run in Ring 3.
@@ -178,7 +178,7 @@ act_tsk(3);
 draw_header();
 ```
 
-Task 1 creates the semaphore, message buffer, and Task 3.
+The semaphore, the message buffer, and Task 3 are all created by Task 1.
 Task 2 does not create either the semaphore or the MBF -- it assumes Task 1 creates them first.
 
 `draw_header()` uses the `clear_screen()` and `print_at()` syscalls to draw the header
@@ -685,7 +685,7 @@ The other four sites acquire it right after entering the kernel and release it j
 
 `printk` can be called from both syscalls (`sys_printf`) and ISRs.
 ISRs execute while holding `kernel_lk`, so if `printk` tried to acquire `kernel_lk`,
-it would **deadlock on the same CPU** (the `xchgl` spinlock is non-reentrant).
+it would **deadlock on the same CPU** (the `xchgl` spinlock is non-recursive).
 Therefore, VGA output protection uses a separate lock variable `video_lk`.
 
 In the current runtime code, no ISR calls `printk`

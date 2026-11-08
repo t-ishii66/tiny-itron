@@ -67,7 +67,7 @@ Task switch mechanism:
 5. `RESTORE_ALL` pops the registers from the new task's stack
 6. `iret` returns to the new task's Ring 3
 
-This is the same pattern used in general-purpose kernels such as Linux.
+This is the same pattern used in common kernels such as Linux.
 
 ---
 

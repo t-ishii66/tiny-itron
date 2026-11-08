@@ -9,7 +9,7 @@ different task).
 
 ## 1. Overview
 
-Timer interrupts are the heartbeat of the OS and serve the following roles:
+Timer interrupts are the heart of the OS and serve the following roles:
 
 - **Scheduling driver**: Waking up tasks that are waiting with a timeout
 - **Preemption trigger**: Switching to a higher-priority task upon interrupt return
@@ -535,7 +535,7 @@ higher priority than Task A:
 Task A's state remains frozen in the pt_regs frame on kernel stack A.
 The next time Task A is scheduled, another interrupt's `intr_leave` will switch
 ESP to Task A's `kern_esp`, RESTORE_ALL will restore Task A's registers, and
-Task A will resume execution from the exact point where it was interrupted.
+Task A will resume execution from the point where it was interrupted.
 
 ---
 

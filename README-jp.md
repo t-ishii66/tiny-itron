@@ -11,6 +11,8 @@ lang: ja
 
 **English version: [README.md](README.md)**
 
+> 📖 ドキュメントは GitHub Pages 版のほうが読みやすく表示されます: **<https://t-ishii66.github.io/tiny-itron/README-jp.html>**
+
 [Micro ITRON 4.0 (μITRON)](https://www.ertl.jp/ITRON/SPEC/mitron4-e.html) 仕様をベースにした、i386 (x86/IA-32) 向けの独自実装のベアメタル RTOS (リアルタイム OS) カーネル。SMP (2 CPU) 対応、プリエンプティブマルチタスク、割り込みハンドリングとコンテキストスイッチを実装し、QEMU 上で動作する。
 2000年頃、趣味で作成したカーネルを github で公開できるようにいくつかの変更を実施。
 おもちゃの OS カーネルですが、QEMU 仮想環境ですぐ試していただけます。もしあなたが教科書的にカーネルの学習をしたいなら、このプロジェクトに出来ることはあまりありませんが、プログラミングを楽しみ、ブートセクタや GDT/IDT のセットアップ、タスクスケジューリングがハードウェアレベルでどう動くかを学びたい方にはお役に立てられるのではないかと考えています。

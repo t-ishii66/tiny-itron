@@ -90,7 +90,7 @@ The final artifact is `i386/i386` (raw binary for the floppy image).
         │   │                          dd → floppy.img (1.44 MB)
         │   │
         ▼   ▼
-     _kernel_dbg (copy with symbols, for GDB)
+     _kernel_dbg (for GDB, copy taken before strip)
 ```
 
 ---
@@ -248,7 +248,7 @@ Processing flow:
 3. `strip` removes the symbol table (size reduction)
 4. `./elf` converts ELF → flat binary
 
-Output: `kernel` (flat binary), `_kernel_dbg` (ELF with symbols for GDB)
+Output: `kernel` (flat binary), `_kernel_dbg` (ELF for GDB)
 
 #### 3e: Boot Sector
 
@@ -379,7 +379,7 @@ all addresses in the code are resolved assuming the final memory layout.
 Because `elf.c` inserts zero padding for the BSS during flat binary conversion,
 `.user_text` is placed at the correct offset within the flat binary
 (= `_user_text_start` - 0x3400).
-When boot.s flat-loads the image, `.user_text` lands on a page boundary.
+Simply by boot.s flat-loading the image, `.user_text` lands on a page boundary.
 **There is no post-load routine that copies data to a page boundary.**
 
 The same applies to BSS zero-initialization: a normal ELF loader would zero-clear

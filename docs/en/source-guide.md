@@ -87,7 +87,7 @@ tiny-itron/
 | `lib_tsk.c` | Syscall wrappers for task management (cre_tsk, slp_tsk, etc.) |
 | `lib_sem.c` | Syscall wrappers for semaphores (cre_sem, pol_sem, etc.) |
 | `lib_tim.c` | Syscall wrappers for timers |
-| `lib_int.c` | Syscall wrappers for interrupt-related operations |
+| `lib_int.c` | Interrupt-related wrappers |
 | `lib_mbf.c` | Message buffer wrappers |
 | `lib_exd.c` | Non-ITRON syscall wrappers (print_at, set_key_task, tsk_stack_alloc, etc.) |
 

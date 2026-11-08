@@ -125,7 +125,7 @@ Page directory (CR3 -> page_dir[])
 | 0x750000 - 0x7FFFFF | Supervisor + RW | **#PF** | CPU stacks (Ring 0, TSS) |
 | 0xFEE00000 | Supervisor + PCD | **#PF** | Local APIC MMIO |
 
-The U/S boundary is split into **3 zones**. `page_init()` uses the linker symbols
+The U/S boundaries fall in **3 places**. `page_init()` uses the linker symbols
 `_user_text_start` / `_user_data_end` and the constants `MEM_START` (0x110000) /
 `USER_MEM_END` (0x750000) to configure the following 2 User regions:
 

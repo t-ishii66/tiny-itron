@@ -143,8 +143,8 @@ TFN_CRE_TSK = -0x05  (definition in itron.h)
 -TFN_CRE_TSK = 0x05  (value passed to syscall() = dispatch table index)
 ```
 
-Why define them as negative values: the ITRON v4.0 specification mandates that
-function codes are defined as negative values. The library inverts the sign to
+Why define them as negative values: the ITRON v4.0 specification has a convention of
+defining function codes as negative values. The library inverts the sign to
 convert them to positive indices, which are used directly as array subscripts
 into the kernel's dispatch table `syscall_entry[]`.
 
@@ -438,7 +438,7 @@ which simply returns `E_OK` and does nothing.
 
 ## 8. Function Code Definitions (include/itron.h)
 
-### 8.1 System
+### 8.1 Numbering Scheme
 
 `TFN_xxx` macros are defined as negative values. Library wrappers invert the sign
 with `-TFN_xxx` to convert them to positive indices.

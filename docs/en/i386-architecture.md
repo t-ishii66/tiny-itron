@@ -586,8 +586,8 @@ and switches to the Ring 0 stack before pushing the interrupt frame.
 
 Each task has its own 4KB kernel stack. On a task switch,
 `tss_update_esp0()` is called to overwrite TSS.esp0 with the new task's
-`kern_stack_top` value. This ensures that the next interrupt switches to the
-correct task's kernel stack.
+`kern_stack_top` value. As a result, the next interrupt switches to the
+new task's kernel stack.
 
 **Task switching**: Both first-time startup and subsequent switches use the same path.
 They are managed by `SAVE_ALL`/`RESTORE_ALL` + `intr_leave` (`intr.s`).
