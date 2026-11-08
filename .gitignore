@@ -36,3 +36,10 @@ _site/
 # Review notes / scratch — local-only
 PROBLEMS.md
 *PROBLEMS*.md
+
+# Secrets — never commit (placeholders allowed)
+.env
+.env.*
+!.env.example
+!.env.template
+!.env.sample
