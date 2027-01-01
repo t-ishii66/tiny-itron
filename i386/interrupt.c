@@ -12,6 +12,7 @@
 #include "x86.h"
 #include "video.h"
 #include "interrupt.h"
+#include "smp.h"
 
 ER_UINT syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3,
 			 VP_INT a4, VP_INT a5);	/* kernel/syscall.c */
@@ -19,6 +20,7 @@ ER_UINT syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3,
 /* Entry points in intr.s */
 void intr_irq0(void);
 void intr_irq1(void);
+void intr_apic_timer(void);
 void intr_syscall(void);
 void intr_gp(void);
 void intr_pf(void);
@@ -61,16 +63,10 @@ set_gate(int vector, void (*handler)(void), unsigned char type)
 	idt[vector].offset_high = addr >> 16;
 }
 
-/* idt_init -- fill the IDT and load it into the CPU (lidt).             */
+/* idt_init -- fill the IDT (CPU 0, once).  Both CPUs share it.         */
 void
 idt_init(void)
 {
-	/* lidt takes a 6-byte operand: 16-bit limit, 32-bit base.  packed  */
-	/* stops the compiler from inserting 2 padding bytes after limit.   */
-	struct {
-		unsigned short	limit;
-		unsigned long	base;
-	} __attribute__((packed)) idtr;
 	int	i;
 
 	for (i = 0; i < 256; i++)
@@ -79,7 +75,20 @@ idt_init(void)
 	set_gate(14, intr_pf, GATE_KERNEL);		/* #PF */
 	set_gate(VECT_IRQ0, intr_irq0, GATE_KERNEL);	/* PIT */
 	set_gate(VECT_IRQ0 + 1, intr_irq1, GATE_KERNEL);	/* keyboard */
+	set_gate(VECT_APIC_TIMER, intr_apic_timer, GATE_KERNEL);
 	set_gate(VECT_SYSCALL, intr_syscall, GATE_USER);	/* int $0x99 */
+}
+
+/* idt_load -- point this CPU's IDT register at idt[] (each CPU).        */
+void
+idt_load(void)
+{
+	/* lidt takes a 6-byte operand: 16-bit limit, 32-bit base.  packed  */
+	/* stops the compiler from inserting 2 padding bytes after limit.   */
+	struct {
+		unsigned short	limit;
+		unsigned long	base;
+	} __attribute__((packed)) idtr;
 
 	idtr.limit = sizeof(idt) - 1;
 	idtr.base = (unsigned long)idt;

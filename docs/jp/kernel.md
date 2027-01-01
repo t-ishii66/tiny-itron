@@ -111,8 +111,10 @@ GDB では `print tsk[1]` で Task 1 の状態を、`print run_tskid` で各 CPU
 
 ### 4.3 CPU アフィニティとアイドルタスク
 
-- タスクは、生成したタスク (または `main()`) が動いている CPU に固定される (`tsk[].cpu`)。
+- タスクは、生成したタスク (または `main()` / `ap_main()`) が動いている CPU に固定される (`tsk[].cpu`)。
   CPU 0 用と CPU 1 用のタスクは、同じ `tsk[]` の中で `cpu` の値だけで区別する
+- デモでは、CPU 0 の `main()` が Task 1 を、CPU 1 の `ap_main()` が Task 2 を生成する。
+  Task 1 が生成する Task 3 は CPU 0 で、Task 2 が生成する Task 4 は CPU 1 で動く ([smp.md](smp.md))
 - CPU ごとに、最低優先度 (16) で決して待たないアイドルタスクがある (Task 5 が CPU 0、
   Task 6 が CPU 1)。その CPU の他のタスクがすべて待ちに入っても、`schedule()` は必ずアイドルタスクを選べる。
   アイドルタスクは Ring 3 で空ループするだけである (`hlt` は特権命令なので使えない)
@@ -309,4 +311,5 @@ ID はそれぞれ 1〜4 である (`MAX_SEMID` など)。デモが使うのは 
 ## 関連ドキュメント
 
 - [interrupt.md](interrupt.md) — システムコールの入口、コンテキストスイッチ、TSS、キーボード割り込み
+- [smp.md](smp.md) — 2 つの CPU、APIC タイマー、カーネルロック
 - [boot.md](boot.md) — `main()` までの起動

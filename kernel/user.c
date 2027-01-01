@@ -1,8 +1,8 @@
 /* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
 /* user.c -- the demo tasks (run in ring 3)                               */
 /*                                                                        */
-/* Step 6 of the v0.1.0 rewrite: every task runs on CPU 0 for now; step 7 */
-/* moves Task 2 (and so Task 4, which it creates) to CPU 1.               */
+/* Step 7 of the v0.1.0 rewrite: Tasks 1 and 3 run on CPU 0, Tasks 2 and  */
+/* 4 on CPU 1 (a task runs on the CPU of its creator).                    */
 /*                                                                        */
 /*   Task 1  counts; takes turns with Task 3 (wup_tsk / slp_tsk); shows   */
 /*           each line typed on the keyboard (message buffer 1)           */
@@ -67,10 +67,14 @@ new_task(ID tskid, void (*task)(VP_INT), PRI pri)
 	act_tsk(tskid);
 }
 
+/* [CPU0] in cyan, [CPU1] in magenta */
 static void
-show_label(int row, const char *cpu, const char *name, UB attr)
+show_label(int row, int cpu, const char *name, UB attr)
 {
-	print_at(row, 2, cpu, ATTR_CYAN);
+	if (cpu == 0)
+		print_at(row, 2, "[CPU0]", ATTR_CYAN);
+	else
+		print_at(row, 2, "[CPU1]", ATTR_MAGENTA);
 	print_at(row, 9, name, attr);
 	print_at(row, 18, "#", ATTR_GREY);
 }
@@ -148,8 +152,8 @@ first_task(VP_INT exinf)
 	cmbf.mbf = NULL;		/* the kernel provides the storage */
 	cre_mbf(LINE_MBF_ID, &cmbf);
 
-	show_label(ROW_TASK1, "[CPU0]", "Task1", ATTR_GREEN);
-	show_label(ROW_TASK3, "[CPU0]", "Task3", ATTR_GREEN);
+	show_label(ROW_TASK1, 0, "Task1", ATTR_GREEN);
+	show_label(ROW_TASK3, 0, "Task3", ATTR_GREEN);
 	print_at(ROW_SHARED, 9, "Shared", ATTR_GREY);
 	print_at(ROW_SHARED, 18, "#", ATTR_GREY);
 	print_at(ROW_TASK1, COL_MSG - 5, "mbf: -", ATTR_GREY);
@@ -190,7 +194,7 @@ usr_main(VP_INT exinf)
 	}
 }
 
-/* == Task 2, created at boot by main() ================================= */
+/* == Task 2 (CPU 1), created at boot by ap_main() ===================== */
 void
 second_task(VP_INT exinf)
 {
@@ -202,8 +206,8 @@ second_task(VP_INT exinf)
 	cdtq.dtq = NULL;
 	cre_dtq(KEY_DTQ_ID, &cdtq);
 
-	show_label(ROW_TASK2, "[CPU0]", "Task2", ATTR_MAGENTA);
-	show_label(ROW_KBD, "[CPU0]", "Task4", ATTR_YELLOW);
+	show_label(ROW_TASK2, 1, "Task2", ATTR_MAGENTA);
+	show_label(ROW_KBD, 1, "Task4", ATTR_YELLOW);
 	print_at(ROW_KBD, 18, ">", ATTR_GREY);
 
 	new_task(4, kbd_task, TMIN_TPRI);	/* highest: reacts at once */
@@ -215,7 +219,7 @@ second_task(VP_INT exinf)
 	}
 }
 
-/* == Task 4: keyboard ================================================== */
+/* == Task 4 (CPU 1): keyboard ========================================= */
 /* Echo each character; Enter (or a full line) sends the line to Task 1 */
 /* through the message buffer and clears the input field.              */
 void

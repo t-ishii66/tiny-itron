@@ -18,6 +18,7 @@
 # Entry points in this file:
 #   intr_irq0        IRQ 0, PIT timer           -> c_intr_irq0()
 #   intr_irq1        IRQ 1, keyboard            -> c_intr_irq1()
+#   intr_apic_timer  APIC timer (both CPUs)     -> c_intr_apic_timer()
 #   intr_syscall     int $0x99, system call     -> c_intr_syscall(regs)
 #   intr_gp          #GP, general protection    -> c_intr_fault(13, ...)
 #   intr_pf          #PF, page fault            -> c_intr_fault(14, ...)
@@ -26,6 +27,11 @@
 # The IRQs and the system call leave through intr_return, which is where a
 # context switch happens.  start_task() enters the first task through the
 # second half of the same path (intr_resume).
+#
+# The kernel lock (smp.c): each of those entries takes it right after
+# SAVE_ALL, and intr_resume drops it just before RESTORE_ALL, so the whole
+# time between -- the C handler and switch_task -- runs on one CPU at a time.
+# The exception entries do not take it: they only print and halt.
 
 .text
 
@@ -84,6 +90,7 @@
 .globl intr_irq0
 intr_irq0:
 	SAVE_ALL
+	call	kernel_lock
 	call	c_intr_irq0		# count the tick, send EOI to the PIC
 	jmp	intr_return
 
@@ -91,8 +98,17 @@ intr_irq0:
 .globl intr_irq1
 intr_irq1:
 	SAVE_ALL
+	call	kernel_lock
 	call	c_intr_irq1		# read the key, send EOI to the PIC
 	jmp	intr_return
+
+# --- APIC timer (CPU 0 and CPU 1) ------------------------------------------#
+.globl intr_apic_timer
+intr_apic_timer:
+	SAVE_ALL
+	call	kernel_lock
+	call	c_intr_apic_timer	# EOI to the Local APIC
+	jmp	intr_return		# ...and let switch_task look for work
 
 # --- int $0x99: system call -------------------------------------------------#
 # The user task left the function code in EAX and the arguments in
@@ -102,6 +118,7 @@ intr_irq1:
 .globl intr_syscall
 intr_syscall:
 	SAVE_ALL
+	call	kernel_lock
 	pushl	%esp			# arg: struct pt_regs *regs (= ESP after SAVE_ALL)
 	call	c_intr_syscall
 	addl	$4, %esp		# drop the argument
@@ -128,10 +145,16 @@ intr_return:
 	call	switch_task		# EAX = frame to resume
 	movl	%eax, %esp		# switch kernel stacks (drops the pushed arg too)
 
+# Drop the kernel lock only now, when ESP is already on the task to resume.
+# From this point the other CPU may change the frame of the task we left
+# (release_wait writes its EAX), so we must no longer be standing on it.
+# The call pushes its return address below the frame; that is free space.
+#
 # RESTORE_ALL pops the registers, then iret pops EIP, CS and EFLAGS -- and,
 # because CS is a ring 3 selector, ESP and SS as well, which switches back to
 # the task's user stack and to ring 3.
 intr_resume:
+	call	kernel_unlock
 	RESTORE_ALL
 	iret
 
@@ -146,7 +169,7 @@ intr_resume:
 .globl start_task
 start_task:
 	movl	4(%esp), %esp		# ESP = frame
-	jmp	intr_resume		# RESTORE_ALL + iret into the task
+	jmp	intr_resume		# unlock, RESTORE_ALL + iret into the task
 
 # --- #GP and #PF --------------------------------------------------------------#
 # Both exceptions push an error code, so the stack at entry is

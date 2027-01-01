@@ -30,6 +30,7 @@ extern volatile unsigned long timer_ticks;
 void key_intr(void);		/* keyboard.c */
 
 void idt_init(void);
+void idt_load(void);
 void tss_init(int cpu);
 void tss_set_esp0(int cpu, unsigned long esp0);
 void pic_init(void);

@@ -22,18 +22,6 @@ void start_task(struct pt_regs *frame);	/* intr.s, never returns */
 static unsigned long kernel_stack[MAX_TSKID + 1][STACK_WORDS];
 static unsigned long user_stack[MAX_TSKID + 1][STACK_WORDS];
 
-/* cpu_id -- 0 on the BSP, 1 on the AP.                                   */
-/* Every CPU's Local APIC answers at the same physical address 0xFEE00000 */
-/* but each one shows its own registers there.  Bits 24-31 of the ID      */
-/* register (offset 0x20) are the APIC ID, which QEMU sets to 0 and 1.    */
-int
-cpu_id(void)
-{
-	volatile unsigned long	*apic_id = (volatile unsigned long *)0xfee00020;
-
-	return *apic_id >> 24;
-}
-
 static unsigned long
 kernel_stack_top(ID tskid)
 {
@@ -127,6 +115,8 @@ switch_task(struct pt_regs *frame)
 }
 
 /* run_first_task -- leave main() and start scheduling on this CPU.      */
+/* The caller holds the kernel lock; intr_resume drops it just before   */
+/* RESTORE_ALL, as on every other way out of the kernel.                */
 void
 run_first_task(int cpu)
 {

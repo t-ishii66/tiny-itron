@@ -71,7 +71,7 @@ ER	sys_psnd_mbf(ID mbfid, VP msg, UINT msgsz);
 ER_UINT	sys_trcv_mbf(ID mbfid, VP msg, TMO tmout);
 
 /* === Provided by i386/ ================================================= */
-int	cpu_id(void);					/* proc.c */
+int	cpu_id(void);					/* smp.c */
 void	proc_setup(ID tskid, const T_CTSK *pk_ctsk);	/* proc.c */
 void	proc_set_return(ID tskid, ER ercd);		/* proc.c */
 

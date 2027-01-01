@@ -104,7 +104,7 @@ start32:
 # .bss was cleared long ago by CPU 0 and must not be cleared again.
 ap_entry:
 		movl	$CPU1_STACK, %esp
-		call	main			# never returns
+		call	ap_main			# main.c, never returns
 
 halt:
 		hlt
