@@ -27,7 +27,7 @@ ASFLAGS = --32 -g
 LDFLAGS = -m elf_i386 -T kernel.ld --no-warn-rwx-segments --no-warn-execstack
 
 # The order does not matter: kernel.ld puts .start (start.s) at 0x3000.
-OBJS    = start.o main.o video.o intr.o interrupt.o proc.o keyboard.o smp.o
+OBJS    = start.o main.o video.o intr.o interrupt.o proc.o keyboard.o smp.o page.o
 
 # Built first by the top-level Makefile (kernel/ then lib/).
 LIBS    = ../kernel/libkernel.a ../lib/libc.a

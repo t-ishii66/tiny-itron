@@ -3,11 +3,11 @@
 /*                                                                        */
 /*   CPU 0 (BSP)                        CPU 1 (AP)                        */
 /*   main()                                                               */
-/*     devices, IDT, TSS 0                                                */
+/*     paging, devices, IDT, TSS 0                                        */
 /*     kernel_lock()                                                      */
 /*     create Task 1, idle Task 5                                         */
 /*     smp_start_ap() ───INIT/STARTUP──▶ start.s ──▶ ap_main()            */
-/*     run_first_task(0)                   IDT, TSS 1, Local APIC          */
+/*     run_first_task(0)                   paging, IDT, TSS 1, Local APIC  */
 /*       (drops the lock)                  kernel_lock()  (waits for CPU 0)*/
 /*                                         create Task 2, idle Task 6      */
 /*                                         run_first_task(1)               */
@@ -20,6 +20,7 @@
 #include "interrupt.h"
 #include "proc.h"
 #include "smp.h"
+#include "page.h"
 
 /* Demo tasks (kernel/user.c) */
 void first_task(VP_INT exinf);
@@ -51,6 +52,8 @@ main(void)
 	printk("Copyright (c) 2000-2026 by t-ishii66. All rights reserved.\n");
 	printk("\n");
 
+	paging_init();
+	paging_enable();
 	idt_init();
 	idt_load();
 	tss_init(0);
@@ -80,6 +83,7 @@ main(void)
 void
 ap_main(void)
 {
+	paging_enable();		/* the tables CPU 0 built */
 	idt_load();
 	tss_init(1);
 	lapic_init();

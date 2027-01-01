@@ -136,7 +136,7 @@ Task 1 (first_task) 開始                        Task 2 (second_task) 開始
   全ページは恒等マッピング (仮想アドレス = 物理アドレス) で、U/S ビットにより
   カーネルコード・データ、CPU スタック領域 (0x750000〜)、VGA バッファ (0xB8000) を
   Supervisor 保護する。ユーザーコード (.user_text) とユーザーデータ (.user_data) のみ
-  User ページとしてマッピングされる (詳細は `memory-map.md` 参照)。
+  User ページとしてマッピングされる (詳細は [boot.md §6](boot.md#6-ページング) 参照)。
 
 ---
 

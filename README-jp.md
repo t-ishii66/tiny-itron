@@ -295,7 +295,6 @@ docs/
 | [system-overview.md](docs/jp/system-overview.md) | アーキテクチャ概要 — 全体像を最初に読む |
 | [i386-architecture.md](docs/jp/i386-architecture.md) | GDT、IDT、TSS、PIC、ページング — i386 ハードウェア基礎 |
 | [boot.md](docs/jp/boot.md) | ブートセクタ、プロテクトモードへの移行、ビルドとリンカスクリプト |
-| [memory-map.md](docs/jp/memory-map.md) | 物理メモリ配置 |
 | [kernel.md](docs/jp/kernel.md) | タスクの状態、TCB、スケジューラ、slp_tsk / wup_tsk |
 | [interrupt.md](docs/jp/interrupt.md) | IDT、PIC、PIT、TSS、システムコール (ユーザ → カーネル → 復帰) |
 | [smp.md](docs/jp/smp.md) | AP の起動、Local APIC、APIC タイマー、カーネルロック |

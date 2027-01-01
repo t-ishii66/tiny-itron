@@ -20,7 +20,12 @@
 void start_task(struct pt_regs *frame);	/* intr.s, never returns */
 
 static unsigned long kernel_stack[MAX_TSKID + 1][STACK_WORDS];
-static unsigned long user_stack[MAX_TSKID + 1][STACK_WORDS];
+/* The user stacks must be reachable from ring 3, so they go to the user */
+/* pages (kernel.ld puts .bss.user_stack there; a name starting with     */
+/* ".bss." keeps it zero-filled and out of the binary).  The kernel      */
+/* stacks stay in kernel pages.                                          */
+static unsigned long user_stack[MAX_TSKID + 1][STACK_WORDS]
+	__attribute__((section(".bss.user_stack")));
 
 static unsigned long
 kernel_stack_top(ID tskid)
@@ -45,7 +50,9 @@ kernel_stack_top(ID tskid)
 /*   └─────────────┘ ← kern_esp                                           */
 /*                                                                        */
 /* The return address 0 means "never return": ext_tsk is not            */
-/* implemented, and the demo tasks all loop forever.                     */
+/* implemented, and the demo tasks all loop forever.  A task that does   */
+/* return jumps to 0, which is not mapped (page.c): #PF, and the kernel  */
+/* stops with a message instead of running garbage.                      */
 void
 proc_setup(ID tskid, const T_CTSK *pk_ctsk)
 {
