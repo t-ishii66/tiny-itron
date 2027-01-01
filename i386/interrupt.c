@@ -6,7 +6,7 @@
 /*   PIT ──IRQ 0──▶ PIC ──vector 0x80──▶ CPU ──IDT[0x80]──▶ intr_irq0     */
 /*   (intr.s) ──▶ c_intr_irq0() ──▶ EOI to the PIC ──▶ iret               */
 
-#include "../include/itron.h"
+#include "../kernel/kernel.h"
 #include "x86.h"
 #include "video.h"
 #include "interrupt.h"
@@ -228,6 +228,7 @@ void
 c_intr_irq0(void)
 {
 	timer_ticks++;
+	sched_tick();		/* count down timed waits (kernel/sched.c) */
 
 	/* Tell the master PIC we are done.  Until it gets EOI it delivers */
 	/* no further IRQ of this or lower priority.                       */

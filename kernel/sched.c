@@ -13,8 +13,11 @@
 /*   TTS_DMT ────────────────▶ TTS_RDY ─────────────▶ TTS_RUN              */
 /*                               ▲  ◀──────────────────  │                 */
 /*                               │   schedule() picks    │ make_wait()     */
-/*                  make_ready() │   someone else        ▼                 */
-/*                               └──────────────────── TTS_WAI             */
+/*              release_wait()   │   someone else        ▼                 */
+/*              (or make_ready)  └──────────────────── TTS_WAI             */
+/*                                                                        */
+/* Timeouts work the same way: there is no timeout queue, only            */
+/* tsk[].lefttmo, which sched_tick() counts down once per PIT tick.       */
 
 #include "kernel.h"
 
@@ -52,17 +55,51 @@ make_ready(ID tskid)
 	request_switch();
 }
 
-/* make_wait -- the task stops running until someone calls make_ready(). */
-/* It is placed at the tail of the wait queue it joins (tskwait says     */
-/* which one).                                                           */
+/* make_wait -- the task stops running until release_wait() (or, for a  */
+/* timed wait, until tmout ticks have passed).  It is placed at the tail */
+/* of the wait queue it joins; tskwait says which one.                   */
+/* tmout: a number of ticks (> 0), or TMO_FEVR to wait without limit.    */
 void
-make_wait(ID tskid, UINT tskwait)
+make_wait(ID tskid, UINT tskwait, TMO tmout)
 {
 	order_counter++;
 	tsk[tskid].tskstat = TTS_WAI;
 	tsk[tskid].tskwait = tskwait;
+	tsk[tskid].lefttmo = tmout;
 	tsk[tskid].order = order_counter;
 	request_switch();
+}
+
+/* release_wait -- end a task's wait.  ercd becomes the return value of  */
+/* the service call it was waiting in: proc_set_return() overwrites EAX */
+/* in its saved frame, which RESTORE_ALL loads when it runs again.       */
+void
+release_wait(ID tskid, ER ercd)
+{
+	proc_set_return(tskid, ercd);
+	make_ready(tskid);
+}
+
+/* sched_tick -- called by the PIT interrupt (HZ times a second).        */
+/* Every timed wait loses one tick; a wait that reaches 0 ends.  For     */
+/* dly_tsk reaching the time is the normal end (E_OK); for any other    */
+/* wait it means the awaited event never came (E_TMOUT).                */
+void
+sched_tick(void)
+{
+	ID	id;
+
+	for (id = 1; id <= MAX_TSKID; id++) {
+		if (tsk[id].tskstat != TTS_WAI || tsk[id].lefttmo == TMO_FEVR)
+			continue;
+		tsk[id].lefttmo--;
+		if (tsk[id].lefttmo > 0)
+			continue;
+		if (tsk[id].tskwait == TTW_DLY)
+			release_wait(id, E_OK);
+		else
+			release_wait(id, E_TMOUT);
+	}
 }
 
 /* running_task -- ID of the task that called the current service. */

@@ -91,6 +91,17 @@ proc_setup(ID tskid, const T_CTSK *pk_ctsk)
 	tsk[tskid].kern_esp = (unsigned long)frame;
 }
 
+/* proc_set_return -- make a waiting task's service call return ercd.   */
+/* The task's registers sit in the frame tsk[].kern_esp points at; the   */
+/* EAX slot there is what RESTORE_ALL will load when the task resumes.   */
+void
+proc_set_return(ID tskid, ER ercd)
+{
+	struct pt_regs	*frame = (struct pt_regs *)tsk[tskid].kern_esp;
+
+	frame->eax = ercd;
+}
+
 /* switch_task -- called by intr_return (intr.s) on the way out of every */
 /* interrupt and system call, with the frame of the task that entered    */
 /* the kernel.  It returns the frame to resume: the same one, or another */

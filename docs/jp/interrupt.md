@@ -18,6 +18,7 @@ CPU が割り込み・例外・システムコールを受けてから C の関�
                                      SAVE_ALL      レジスタをスタックに積む
                                      call c_intr_irq0   ── interrupt.c
                                                           timer_ticks++
+                                                          sched_tick()  時間待ちを数える
                                                           PIC に EOI を送る
                                    intr_return
                                      call switch_task   ── 必要ならタスクを切り替える (§11)
@@ -121,7 +122,8 @@ PIT (Programmable Interval Timer) のチャネル 0 は、1,193,182 Hz のクロ
 「チャネル 0、下位バイト → 上位バイトの順に設定、モード 3 (方形波、自動で繰り返す)、2 進数」
 を意味する。続いてデータポート 0x40 に設定値を下位・上位の順に書く。
 
-IRQ 0 が来るたびに `c_intr_irq0()` が `timer_ticks` を 1 増やす。
+IRQ 0 が来るたびに `c_intr_irq0()` が `timer_ticks` を 1 増やし、`sched_tick()` で
+時間待ちのタスクの残り時間を 1 減らす ([kernel.md §6](kernel.md#6-時間待ちとタイムアウト))。
 GDB で `print timer_ticks` とすると、起動からのティック数がわかる。
 
 ---

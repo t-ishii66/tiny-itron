@@ -42,6 +42,8 @@ syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3, VP_INT a4,
 		return sys_slp_tsk();
 	case TFN_WUP_TSK:
 		return sys_wup_tsk(a1);
+	case TFN_DLY_TSK:
+		return sys_dly_tsk(a1);
 
 	case TFN_EXD_VGA_WRITE:
 		return sys_print_at(a1, a2, (const char *)a3, a4);

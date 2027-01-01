@@ -58,6 +58,12 @@ typedef INT		ER_UINT;	/* error code or unsigned integer */
 
 /* What a waiting task waits for (ref_tsk's tskwait) */
 #define TTW_SLP		0x0001		/* slp_tsk: a wakeup request */
+#define TTW_DLY		0x0002		/* dly_tsk: time to pass */
+
+/* Timeouts and delays are counted in PIT ticks (HZ = 60, ~16.7 ms).    */
+/* (uITRON 4.0 recommends milliseconds; ticks keep the arithmetic out.) */
+#define TMO_POL		0		/* do not wait at all */
+#define TMO_FEVR	(-1)		/* wait forever */
 
 /* Priorities: 1 is the highest, TMAX_TPRI the lowest */
 #define TMIN_TPRI	1
@@ -86,6 +92,7 @@ typedef struct t_ctsk {
 #define TFN_ACT_TSK		(-0x07)
 #define TFN_SLP_TSK		(-0x11)
 #define TFN_WUP_TSK		(-0x13)
+#define TFN_DLY_TSK		(-0x19)
 
 #define TFN_EXD_VGA_WRITE	(-0xe3)	/* print_at */
 #define TFN_EXD_VGA_DEC		(-0xe4)	/* print_dec_at */
@@ -96,5 +103,6 @@ ER	cre_tsk(ID tskid, const T_CTSK *pk_ctsk);
 ER	act_tsk(ID tskid);
 ER	slp_tsk(void);
 ER	wup_tsk(ID tskid);
+ER	dly_tsk(RELTIM dlytim);
 
 #endif

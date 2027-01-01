@@ -1,9 +1,9 @@
 /* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
 /* user.c -- the demo tasks (run in ring 3)                               */
 /*                                                                        */
-/* Step 4 of the v0.1.0 rewrite: Task 1 and Task 3 take turns on CPU 0    */
-/* with wup_tsk / slp_tsk.  Semaphores, the keyboard and CPU 1 come in    */
-/* later steps.                                                           */
+/* Step 5 of the v0.1.0 rewrite: Task 1 and Task 3 take turns on CPU 0    */
+/* with wup_tsk / slp_tsk, each pausing with dly_tsk.  Semaphores, the    */
+/* keyboard and CPU 1 come in later steps.                                */
 /*                                                                        */
 /*   Task 1                          Task 3                               */
 /*   cre_tsk(3), act_tsk(3) ───────▶ slp_tsk()  (waits for the first turn)*/
@@ -26,16 +26,10 @@ UW	task_count[7];		/* per-task loop count, index = task ID */
 #define ROW_TASK1	5
 #define ROW_TASK3	7
 
-/* A crude pause so that the counters change at a readable speed.  It */
-/* burns CPU in ring 3; timed waits arrive with dly_tsk in step 5.    */
-static void
-delay(void)
-{
-	volatile UW	k;
-
-	for (k = 0; k < 20000000; k++)
-		;
-}
+/* Pause between counts so the numbers change at a readable speed.   */
+/* 20 ticks = 20 / 60 s.  While a task waits in dly_tsk the CPU runs */
+/* another task (or the idle task) instead of spinning.              */
+#define PAUSE_TICKS	20
 
 /* == Task 3 (CPU 0) ==================================================== */
 void
@@ -45,7 +39,7 @@ usr_main(VP_INT exinf)
 	for (;;) {
 		task_count[3]++;
 		print_dec_at(ROW_TASK3, 19, task_count[3], 8, ATTR_GREEN);
-		delay();
+		dly_tsk(PAUSE_TICKS);
 		wup_tsk(1);		/* Task 1's turn */
 		slp_tsk();		/* until Task 1 gives the turn back */
 	}
@@ -76,7 +70,7 @@ first_task(VP_INT exinf)
 	for (;;) {
 		task_count[1]++;
 		print_dec_at(ROW_TASK1, 19, task_count[1], 8, ATTR_GREEN);
-		delay();
+		dly_tsk(PAUSE_TICKS);
 		wup_tsk(3);		/* Task 3's turn */
 		slp_tsk();		/* until Task 3 gives the turn back */
 	}

@@ -53,7 +53,7 @@ sys_slp_tsk(void)
 		tsk[me].wupcnt--;
 		return E_OK;
 	}
-	make_wait(me, TTW_SLP);
+	make_wait(me, TTW_SLP, TMO_FEVR);
 	return E_OK;
 }
 
@@ -66,5 +66,16 @@ sys_wup_tsk(ID tskid)
 		make_ready(tskid);
 	else
 		tsk[tskid].wupcnt++;
+	return E_OK;
+}
+
+/* dly_tsk -- wait dlytim ticks.  The wait ends in sched_tick().         */
+/* dlytim = 0 returns at once without waiting (as v0.0.1 did).           */
+ER
+sys_dly_tsk(RELTIM dlytim)
+{
+	if (dlytim == 0)
+		return E_OK;
+	make_wait(running_task(), TTW_DLY, dlytim);
 	return E_OK;
 }

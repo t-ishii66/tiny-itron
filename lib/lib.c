@@ -63,6 +63,12 @@ wup_tsk(ID tskid)
 	return call_kernel(TFN_WUP_TSK, tskid, 0, 0, 0, 0);
 }
 
+ER
+dly_tsk(RELTIM dlytim)
+{
+	return call_kernel(TFN_DLY_TSK, dlytim, 0, 0, 0, 0);
+}
+
 /* === Extended services (exd.h) ======================================== */
 
 void
