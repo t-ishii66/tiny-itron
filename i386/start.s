@@ -152,6 +152,13 @@ gdt:
 		# 0x20: user data and stack, ring 3 (selector 0x23 with RPL 3)
 		.word	0xffff, 0x0000
 		.byte	0x00, 0xf2, 0xcf, 0x00
+
+		# 0x28, 0x30: TSS of CPU 0 and CPU 1.  Left zero here and
+		# filled in by tss_init() (interrupt.c): a descriptor splits
+		# its base address into three pieces, and the assembler cannot
+		# split the address of a C variable that the linker assigns.
+		.quad	0
+		.quad	0
 gdt_end:
 
 gdt_desc:

@@ -1,51 +1,44 @@
 /* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
-#include "../include/syscall.h"
+/* syscall.c -- function code -> service                                  */
+/*                                                                        */
+/* c_intr_syscall() (i386/interrupt.c) calls syscall_dispatch() with the  */
+/* registers the user task loaded before int $0x99 (see lib/lib.c).       */
+/* The switch below is the whole "system call table": one case per        */
+/* service this kernel implements.                                        */
+
 #include "../include/itron.h"
-#include "../i386/proc.h"
-#include "types.h"
-#include "sys_tsk.h"
-#include "sys_sns.h"
-#include "sys_sem.h"
-#include "sys_flg.h"
-#include "sys_dtq.h"
-#include "sys_mbx.h"
-#include "sys_mpf.h"
-#include "sys_tim.h"
-#include "sys_cyc.h"
+#include "../i386/video.h"
 
-#include "sys_mbf.h"
-#include "sys_mpl.h"
-#include "sys_ovr.h"
-#include "sys_mtx.h"
-#include "sys_isr.h"
-#include "sys_por.h"
-#include "sys_alm.h"
-#include "sys_dtq.h"
-#include "sys_rdq.h"
+/* === Extended services ================================================ */
 
-#include "syscallP.h"
-
-/* itron_syscall -------------------------------------------------------------*/
-W
-itron_syscall(unsigned long apic, unsigned long sysid, unsigned long arg1,
-	unsigned long arg2, unsigned long arg3, unsigned long arg4,
-	unsigned long arg5, unsigned long arg6)
+static ER
+sys_print_at(int row, int col, const char *s, UB attr)
 {
-	ER	ret;
-	if (sysid == -TFN_EXD_TCPIP) {
-		sysid = arg1 - (-TFN_TCP_CRE_REP);
-		ret = (*syscall_tcpip_entry[sysid].func)
-					(apic, arg2, arg3, arg4, arg5, arg6);
-	} else {
-		ret = (*syscall_entry[sysid].func)
-				(apic, arg1, arg2, arg3, arg4, arg5, arg6);
-	}
-	return ret;
+	video_write_at(row, col, s, attr);
+	return E_OK;
 }
 
-/* sys_dummy ----------------------------------------------------------------*/
-ER
-sys_dummy(void)
+static ER
+sys_print_dec_at(int row, int col, UW n, int width, UB attr)
 {
-	return E_NOSPT;
+	video_write_dec_at(row, col, n, width, attr);
+	return E_OK;
+}
+
+/* === Dispatch ========================================================= */
+
+/* The arguments arrive as raw register values; each case casts them to  */
+/* the types its service expects.                                        */
+ER_UINT
+syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3, VP_INT a4,
+		 VP_INT a5)
+{
+	switch (fncd) {
+	case TFN_EXD_VGA_WRITE:
+		return sys_print_at(a1, a2, (const char *)a3, a4);
+	case TFN_EXD_VGA_DEC:
+		return sys_print_dec_at(a1, a2, a3, a4, a5);
+	default:
+		return E_NOSPT;
+	}
 }

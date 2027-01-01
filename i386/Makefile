@@ -2,7 +2,9 @@
 # i386/Makefile -- build the bootable image i386/i386
 #
 #   boot/boot.s ──as/ld──▶ boot/boot   (512-byte boot sector, raw binary)
-#   *.s *.c     ──as/gcc─▶ *.o ──ld (kernel.ld)──▶ _kernel (ELF, symbols for GDB)
+#   *.s *.c     ──as/gcc─▶ *.o ─┐
+#   ../kernel/libkernel.a ──────┼─ld (kernel.ld)──▶ _kernel (ELF, symbols for GDB)
+#   ../lib/libc.a ──────────────┘
 #   _kernel     ──objcopy -O binary──▶ kernel  (raw image, starts at 0x3000)
 #   boot/boot + kernel ──cat──▶ i386       (written to the floppy by run.sh)
 
@@ -27,6 +29,9 @@ LDFLAGS = -m elf_i386 -T kernel.ld --no-warn-rwx-segments --no-warn-execstack
 # The order does not matter: kernel.ld puts .start (start.s) at 0x3000.
 OBJS    = start.o main.o video.o intr.o interrupt.o
 
+# Built first by the top-level Makefile (kernel/ then lib/).
+LIBS    = ../kernel/libkernel.a ../lib/libc.a
+
 # boot.s loads SECTORS (= 128) sectors, so the raw kernel image must not
 # exceed 128 * 512 bytes.  Keep in sync with SECTORS in boot/boot.s.
 KERNEL_MAX = 65536
@@ -40,8 +45,8 @@ boot/boot: boot/boot.s
 	$(AS) --32 -o boot/boot.o boot/boot.s
 	$(LD) -m elf_i386 --oformat binary -Ttext 0x0 -e start -o boot/boot boot/boot.o
 
-kernel: $(OBJS) kernel.ld
-	$(LD) $(LDFLAGS) -o _kernel $(OBJS)
+kernel: $(OBJS) $(LIBS) kernel.ld
+	$(LD) $(LDFLAGS) -o _kernel $(OBJS) $(LIBS)
 	$(OBJCOPY) -O binary _kernel kernel
 	@size=$$(wc -c < kernel); \
 	if [ $$size -gt $(KERNEL_MAX) ]; then \

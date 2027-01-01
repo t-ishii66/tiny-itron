@@ -340,7 +340,7 @@ MBF (メッセージバッファ) は可変長メッセージをカーネル内�
 ## 関連ドキュメント
 
 - [context-switch.md](context-switch.md) — SAVE_ALL/RESTORE_ALL と intr_leave の詳細
-- [syscall.md](syscall.md) — syscall の全フロー
+- [interrupt.md §9](interrupt.md#9-システムコール) — syscall の全フロー
 - [timer-interrupt.md](timer-interrupt.md) — APIC タイマーと intr_leave によるタスクスイッチ
 - [smp-basics.md](smp-basics.md) — CPU 間の next_tsk_flag 伝播
 - [itron-guide.md](itron-guide.md) — DTQ, slp_tsk/wup_tsk の ITRON API 解説

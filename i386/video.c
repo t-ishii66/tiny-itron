@@ -135,3 +135,38 @@ printk(const char *fmt, ...)
 	}
 	va_end(ap);
 }
+
+/* video_write_at -- write s at (row, col) with attribute attr.          */
+/* Text that would run past the right edge is cut off, not wrapped.      */
+void
+video_write_at(int row, int col, const char *s, unsigned char attr)
+{
+	for (; *s != '\0' && col < VGA_COLS; s++, col++)
+		VGA_TEXT[row * VGA_COLS + col] = (attr << 8) | (unsigned char)*s;
+}
+
+/* video_write_dec_at -- write n in decimal, right-justified in width    */
+/* columns (padded with spaces on the left), at (row, col).              */
+void
+video_write_dec_at(int row, int col, unsigned long n, int width,
+		   unsigned char attr)
+{
+	char	buf[11];		/* 10 digits + '\0' */
+	int	len = 0;
+	int	i;
+
+	do {				/* digits, least significant first */
+		buf[len] = '0' + n % 10;
+		len++;
+		n = n / 10;
+	} while (n != 0);
+
+	for (i = 0; i < width - len; i++)	/* left padding */
+		VGA_TEXT[row * VGA_COLS + col + i] = (attr << 8) | ' ';
+	col = col + i;
+	while (len > 0) {			/* digits, most significant first */
+		len--;
+		VGA_TEXT[row * VGA_COLS + col] = (attr << 8) | buf[len];
+		col++;
+	}
+}

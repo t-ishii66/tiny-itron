@@ -8,4 +8,10 @@ void video_init(void);
 void video_putc(char c);
 void printk(const char *fmt, ...);
 
+/* Direct writes at a fixed screen position, used by the extended system  */
+/* calls (kernel/syscall.c).  They do not move the printk position.       */
+void video_write_at(int row, int col, const char *s, unsigned char attr);
+void video_write_dec_at(int row, int col, unsigned long n, int width,
+			unsigned char attr);
+
 #endif

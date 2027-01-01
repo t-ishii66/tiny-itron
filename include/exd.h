@@ -1,16 +1,18 @@
-/* exd.h -- Extended (non-ITRON) user API */
+/* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
+/* exd.h -- extended (non-ITRON) services for user tasks                   */
+/*                                                                          */
+/* A user task runs in ring 3 and cannot touch the VGA hardware setup or   */
+/* the kernel's screen state, so screen output goes through system calls.  */
+
 #ifndef _EXD_H
 #define _EXD_H
+
 #include "itron.h"
 
-void print_at(int row, int col, char *s, unsigned char attr);
-void print_dec_at(int row, int col, unsigned long n, int width,
-		unsigned char attr);
-void clear_screen(void);
-void fill_at(int row, int col, int len, int ch, unsigned char attr);
-int  key_read(void);
-void set_key_task(int id);
-VP   tsk_stack_alloc(int size);
-void set_cursor(int row, int col);
+/* Write string s at (row, col) with VGA attribute attr. */
+void print_at(int row, int col, const char *s, UB attr);
+
+/* Write n in decimal, right-justified in width columns, at (row, col). */
+void print_dec_at(int row, int col, UW n, int width, UB attr);
 
 #endif

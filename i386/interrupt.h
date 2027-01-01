@@ -19,11 +19,17 @@ struct pt_regs {
 #define VECT_IRQ0	0x80
 #define VECT_IRQ8	0x90
 
+/* Vector of the system call (int $0x99).  Any free vector would do;     */
+/* this is the one v0.0.1 used.                                          */
+#define VECT_SYSCALL	0x99
+
 #define HZ		60	/* PIT interrupts per second (~16.7 ms/tick) */
 
 extern volatile unsigned long timer_ticks;
 
 void idt_init(void);
+void tss_init(int cpu);
+void tss_set_esp0(int cpu, unsigned long esp0);
 void pic_init(void);
 void pit_init(void);
 void irq_unmask(int irq);

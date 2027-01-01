@@ -215,7 +215,7 @@ slp_tsk()
                                     -> iret  ----[gate]----> ユーザに復帰
 ```
 
-詳しくは [docs/jp/syscall.md](docs/jp/syscall.md) を参照。
+詳しくは [docs/jp/interrupt.md](docs/jp/interrupt.md#9-システムコール) を参照。
 
 ### コンテキストスイッチ
 
@@ -297,7 +297,7 @@ docs/
 | [boot.md](docs/jp/boot.md) | ブートセクタ、プロテクトモードへの移行、ビルドとリンカスクリプト |
 | [memory-map.md](docs/jp/memory-map.md) | 物理メモリ配置 |
 | [context-switch.md](docs/jp/context-switch.md) | SAVE_ALL/RESTORE_ALL とコンテキストスイッチの仕組み |
-| [syscall.md](docs/jp/syscall.md) | syscall 処理フロー (ユーザ → カーネル → 復帰) |
+| [interrupt.md](docs/jp/interrupt.md) | IDT、PIC、PIT、TSS、システムコール (ユーザ → カーネル → 復帰) |
 | [timer-interrupt.md](docs/jp/timer-interrupt.md) | タイマー割り込みと SAVE_ALL/RESTORE_ALL の詳細 |
 | [smp-basics.md](docs/jp/smp-basics.md) | SMP 起動、APIC 設定、per-CPU データ |
 | [itron-guide.md](docs/jp/itron-guide.md) | ITRON API 入門 |

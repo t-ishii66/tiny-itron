@@ -1,16 +1,22 @@
 # Copyright (c) 2000 by t-ishii66. All rights reserved. -----------------#
-# Allegro --------------------------------------------------------------------#
+# lib/Makefile -- user-side service calls -> libc.a (linked by i386/Makefile)
 
-CC = gcc
-CFLAGS = -m32 -fno-pie -fno-stack-protector -fno-builtin -g
+CC      = gcc
+CFLAGS  = -Wall -m32 -ffreestanding -fno-pie -fno-stack-protector \
+          -fno-asynchronous-unwind-tables -g
 
-OBJS = lib_mbf.o lib_tsk.o lib_int.o lib_sem.o lib_tim.o lib_exd.o
+OBJS    = lib.o
 
-# start (1n bit boot) --------------------------------------------------------#
-all	: $(OBJS) 
-	ar r libc.a $(OBJS)
-%.o	: %.c
+all: libc.a
+
+libc.a: $(OBJS)
+	rm -f $@
+	ar rcs $@ $(OBJS)
+
+%.o: %.c
 	$(CC) -c $(CFLAGS) $<
+
 clean:
-	rm -rf *.o
-	rm libc.a
+	rm -f *.o libc.a
+
+.PHONY: all clean
