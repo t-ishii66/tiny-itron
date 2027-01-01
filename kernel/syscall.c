@@ -32,6 +32,21 @@ sys_fill_at(int row, int col, int count, char c, UB attr)
 	return E_OK;
 }
 
+/* Clears the whole screen, exactly as at boot. */
+static ER
+sys_clear_screen(void)
+{
+	video_init();
+	return E_OK;
+}
+
+static ER
+sys_set_cursor(int row, int col)
+{
+	video_set_cursor(row, col);
+	return E_OK;
+}
+
 extern ID	key_dtq_id;	/* i386/keyboard.c */
 
 static ER
@@ -86,6 +101,10 @@ syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3, VP_INT a4,
 		return sys_print_at(a1, a2, (const char *)a3, a4);
 	case TFN_EXD_VGA_DEC:
 		return sys_print_dec_at(a1, a2, a3, a4, a5);
+	case TFN_EXD_VGA_CLEAR:
+		return sys_clear_screen();
+	case TFN_EXD_VGA_CURSOR:
+		return sys_set_cursor(a1, a2);
 	case TFN_EXD_VGA_FILL:
 		return sys_fill_at(a1, a2, a3, a4, a5);
 	case TFN_EXD_SET_KEY_DTQ:

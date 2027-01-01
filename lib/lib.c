@@ -150,3 +150,15 @@ set_key_dtq(ID dtqid)
 {
 	call_kernel(TFN_EXD_SET_KEY_DTQ, dtqid, 0, 0, 0, 0);
 }
+
+void
+clear_screen(void)
+{
+	call_kernel(TFN_EXD_VGA_CLEAR, 0, 0, 0, 0, 0);
+}
+
+void
+set_cursor(int row, int col)
+{
+	call_kernel(TFN_EXD_VGA_CURSOR, row, col, 0, 0, 0);
+}

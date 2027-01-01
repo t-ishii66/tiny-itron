@@ -156,7 +156,7 @@ gdb i386/_kernel_dbg
 (gdb) p shared_count          # セマフォで保護された共有カウンタ
 ```
 
-詳しくは [docs/jp/gdb-debugging.md](docs/jp/gdb-debugging.md) を参照。
+詳しくは [docs/jp/debug.md](docs/jp/debug.md) を参照。
 
 ## アーキテクチャ
 
@@ -299,8 +299,8 @@ docs/
 | [interrupt.md](docs/jp/interrupt.md) | IDT、PIC、PIT、TSS、システムコール (ユーザ → カーネル → 復帰) |
 | [smp.md](docs/jp/smp.md) | AP の起動、Local APIC、APIC タイマー、カーネルロック |
 | [itron-guide.md](docs/jp/itron-guide.md) | ITRON API 入門 |
-| [vga-text-mode.md](docs/jp/vga-text-mode.md) | VGA テキストモードプログラミング |
-| [gdb-debugging.md](docs/jp/gdb-debugging.md) | GDB デバッグガイド |
+| [demo.md](docs/jp/demo.md) | デモの画面、タスク構成、VGA 出力と拡張サービス |
+| [debug.md](docs/jp/debug.md) | GDB と QEMU モニタでの調べ方 |
 | [docs/refs/](docs/jp/refs/) | ファイルごとの詳細リファレンス |
 
 ## ITRON syscall 対応状況

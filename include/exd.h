@@ -15,6 +15,12 @@ void print_at(int row, int col, const char *s, UB attr);
 /* Write n in decimal, right-justified in width columns, at (row, col). */
 void print_dec_at(int row, int col, UW n, int width, UB attr);
 
+/* Clear the whole screen. */
+void clear_screen(void);
+
+/* Move the blinking hardware cursor to (row, col). */
+void set_cursor(int row, int col);
+
 /* Write count copies of character c at (row, col). */
 void fill_at(int row, int col, int count, char c, UB attr);
 

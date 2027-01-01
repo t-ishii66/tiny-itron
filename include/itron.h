@@ -131,8 +131,10 @@ typedef struct t_cmbf {
 
 #define TFN_EXD_VGA_WRITE	(-0xe3)	/* print_at */
 #define TFN_EXD_VGA_DEC		(-0xe4)	/* print_dec_at */
+#define TFN_EXD_VGA_CLEAR	(-0xe5)	/* clear_screen */
 #define TFN_EXD_VGA_FILL	(-0xe6)	/* fill_at */
 #define TFN_EXD_SET_KEY_DTQ	(-0xe8)	/* set_key_dtq */
+#define TFN_EXD_VGA_CURSOR	(-0xea)	/* set_cursor */
 
 /* === Service calls (user side, lib/lib.c) ============================== */
 

@@ -14,6 +14,7 @@
 
 #include <stdarg.h>
 #include "video.h"
+#include "x86.h"
 
 #define VGA_TEXT	((volatile unsigned short *)0xb8000)
 #define VGA_COLS	80
@@ -153,6 +154,25 @@ video_fill_at(int row, int col, int count, char c, unsigned char attr)
 
 	for (i = 0; i < count && col + i < VGA_COLS; i++)
 		VGA_TEXT[row * VGA_COLS + col + i] = (attr << 8) | (unsigned char)c;
+}
+
+/* video_set_cursor -- move the blinking hardware cursor to (row, col).  */
+/* The cursor belongs to the VGA card's CRT controller, reached through  */
+/* two I/O ports: write a register number to 0x3D4, then its value to    */
+/* 0x3D5.  Registers 0x0E / 0x0F hold the high / low byte of the cell    */
+/* index (row * 80 + col).                                               */
+#define CRTC_INDEX	0x3d4
+#define CRTC_DATA	0x3d5
+
+void
+video_set_cursor(int row, int col)
+{
+	unsigned short	pos = row * VGA_COLS + col;
+
+	outb(CRTC_INDEX, 0x0e);
+	outb(CRTC_DATA, pos >> 8);
+	outb(CRTC_INDEX, 0x0f);
+	outb(CRTC_DATA, pos & 0xff);
 }
 
 /* video_write_dec_at -- write n in decimal, right-justified in width    */

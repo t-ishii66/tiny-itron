@@ -222,7 +222,7 @@ void kernel_unlock(void) { xchg(&kernel_lk, 0); }
 
 ## 6. 確認
 
-GDB で 2 つの CPU を見られる ([gdb-debugging.md](gdb-debugging.md))。
+GDB で 2 つの CPU を見られる ([debug.md](debug.md))。
 
 ```
 (gdb) info threads          Thread 1 = CPU 0、Thread 2 = CPU 1
@@ -237,3 +237,4 @@ GDB で 2 つの CPU を見られる ([gdb-debugging.md](gdb-debugging.md))。
 - [boot.md](boot.md) — `start.s`、`cpu_num`、メモリマップ
 - [interrupt.md](interrupt.md) — IDT、TSS、コンテキストスイッチ
 - [kernel.md](kernel.md) — スケジューラ、CPU アフィニティ
+- [debug.md](debug.md) — GDB で 2 つの CPU を見る
