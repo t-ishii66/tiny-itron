@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="760" height="420" fill="#ffffff"/>
+<rect x="155.0" y="20.0" width="150.0" height="32.0" rx="6" fill="#e0f7fa" stroke="#0891b2" stroke-width="1.6"/>
+<text x="230.0" y="40.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">Task 1</text>
+<polyline points="230.0,52.0 230.0,400.0" fill="none" stroke="#90a4ae" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="445.0" y="20.0" width="150.0" height="32.0" rx="6" fill="#e0f7fa" stroke="#0891b2" stroke-width="1.6"/>
+<text x="520.0" y="40.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">Task 3</text>
+<polyline points="520.0,52.0 520.0,400.0" fill="none" stroke="#90a4ae" stroke-width="1.2" stroke-dasharray="5 4"/>
+<rect x="224.0" y="52.0" width="12.0" height="198.0" rx="2" fill="#0891b2" stroke="#0891b2" stroke-width="1.2"/>
+<rect x="514.0" y="250.0" width="12.0" height="100.0" rx="2" fill="#0891b2" stroke="#0891b2" stroke-width="1.2"/>
+<rect x="224.0" y="350.0" width="12.0" height="50.0" rx="2" fill="#0891b2" stroke="#0891b2" stroke-width="1.2"/>
+<polyline points="236.0,80.0 514.0,80.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="375.0" y="73.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">cre_tsk(3), act_tsk(3)</text>
+<text x="536.0" y="84.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">(created, not yet its turn)</text>
+<rect x="110.0" y="120.0" width="600.0" height="250.0" rx="4" fill="none" stroke="#90a4ae" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="120.0" y="138.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a" font-weight="bold">loop</text>
+<text x="216.0" y="164.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="end" fill="#263238">count and draw</text>
+<polyline points="236.0,200.0 514.0,200.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="375.0" y="193.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">wup_tsk(3)</text>
+<text x="536.0" y="204.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">woken (becomes ready)</text>
+<text x="216.0" y="254.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" fill="#263238">slp_tsk()</text>
+<text x="536.0" y="284.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#263238">count and draw</text>
+<polyline points="514.0,320.0 236.0,320.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="375.0" y="313.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">wup_tsk(1)</text>
+<text x="216.0" y="324.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" fill="#546e7a">woken</text>
+<text x="536.0" y="354.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">slp_tsk()</text>
+<rect x="560.0" y="386.0" width="14.0" height="12.0" rx="2" fill="#0891b2" stroke="#0891b2" stroke-width="1.2"/>
+<text x="580.0" y="396.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">= running on CPU 0</text>
+</svg>

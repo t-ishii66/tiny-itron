@@ -99,10 +99,7 @@ Task 2 (CPU 1) と Task 3 (CPU 0) は、共有の変数 `shared_count` をセマ
 
 ### 3.3 キー入力の流れ
 
-```
- キー ─IRQ 1─▶ key_intr ─ipsnd_dtq─▶ [dtq 2] ─rcv_dtq─▶ Task 4 ─psnd_mbf─▶ [mbf 1] ─trcv_mbf─▶ Task 1
-        CPU 0 の割り込みハンドラ           CPU 1                              CPU 0
-```
+![キーが Task 1 に届くまで](../images/jp/key-path.svg)
 
 - CPU 0 のキーボード割り込みハンドラが、1 文字ずつデータキュー 2 に送る ([interrupt.md §12](interrupt.md#12-キーボード-irq-1))
 - CPU 1 の Task 4 は `rcv_dtq` で待っており、文字が届くと起きて表示する。
@@ -120,14 +117,7 @@ Task 2 (CPU 1) と Task 3 (CPU 0) は、共有の変数 `shared_count` をセマ
 
 画面は、物理アドレス 0xB8000 から並ぶ 80 × 25 個の 16 ビットのセルである。
 
-```
- セル (row, col) のアドレス = 0xB8000 + (row × 80 + col) × 2
-
-  15      12 11       8 7                 0
- ┌──────────┬──────────┬───────────────────┐
- │ 背景色    │ 文字色    │ 文字コード (ASCII)  │
- └──────────┴──────────┴───────────────────┘
-```
+![VGA テキスト画面のセル](../images/jp/vga-cell.svg)
 
 | 値 | 色 | デモでの使い道 |
 |----|----|--------------|

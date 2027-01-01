@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="555" viewBox="0 0 800 555" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="800" height="555" fill="#ffffff"/>
+<rect x="10.0" y="10.0" width="780.0" height="100.0" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+<text x="24.0" y="32.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#15803d" font-weight="bold">Ring 3</text>
+<rect x="10.0" y="130.0" width="780.0" height="415.0" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+<text x="24.0" y="152.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#1d4ed8" font-weight="bold">Ring 0</text>
+<rect x="110.0" y="44.0" width="300.0" height="34.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="260.0" y="65.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">print_at(4, 0, "...", 0x07)</text>
+<text x="670.0" y="40.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">lib/lib.c</text>
+<text x="426.0" y="66.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">call_kernel(): EAX = 機能コード, EBX〜EDI = 引数</text>
+<polyline points="260.0,78.0 260.0,164.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="270.0" y="125.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">int $0x99</text>
+<rect x="110.0" y="164.0" width="560.0" height="84.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="122.0" y="185.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">intr_syscall</text>
+<text x="660.0" y="185.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">intr.s</text>
+<polyline points="110.0,194.0 670.0,194.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="124.0" y="215.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">SAVE_ALL</text>
+<text x="234.0" y="215.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">ユーザーの EAX〜EDI が pt_regs に入る</text>
+<text x="124.0" y="237.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">push ESP</text>
+<text x="234.0" y="237.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">= struct pt_regs * を引数にする</text>
+<polyline points="260.0,248.0 260.0,270.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="110.0" y="270.0" width="560.0" height="62.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="122.0" y="291.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">c_intr_syscall(regs)</text>
+<text x="660.0" y="291.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">interrupt.c</text>
+<polyline points="110.0,300.0 670.0,300.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="124.0" y="321.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">regs-&gt;eax = syscall_dispatch(regs-&gt;eax, regs-&gt;ebx, ...)</text>
+<polyline points="260.0,332.0 260.0,354.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="110.0" y="354.0" width="560.0" height="62.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="122.0" y="375.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">syscall_dispatch(fncd, a1..a5)</text>
+<text x="660.0" y="375.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">kernel/syscall.c</text>
+<polyline points="110.0,384.0 670.0,384.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="124.0" y="405.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">switch (fncd)</text>
+<text x="254.0" y="405.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">で各サービスの関数を呼ぶ</text>
+<polyline points="260.0,416.0 260.0,438.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="110.0" y="438.0" width="560.0" height="84.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="122.0" y="459.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">intr_return</text>
+<text x="660.0" y="459.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">intr.s</text>
+<polyline points="110.0,468.0 670.0,468.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="124.0" y="489.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">RESTORE_ALL</text>
+<text x="234.0" y="489.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">regs-&gt;eax がユーザーの EAX に戻る</text>
+<text x="124.0" y="511.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">iret</text>
+<text x="234.0" y="511.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">Ring 3 へ</text>
+<polyline points="110.0,507.0 60.0,507.0 60.0,61.0 110.0,61.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="54.0" y="284.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#546e7a">iret</text>
+</svg>

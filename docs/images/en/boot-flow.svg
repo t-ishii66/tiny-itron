@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="422" viewBox="0 0 800 422" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="800" height="422" fill="#ffffff"/>
+<rect x="20.0" y="20.0" width="230.0" height="44.0" rx="6" fill="#ffedd5" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="47.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">Power on</text>
+<text x="276.0" y="36.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">The BIOS loads sector 0 of the floppy (512 bytes) at 0x7C00</text>
+<text x="276.0" y="57.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">and jumps to 0x7C00, still in real mode (16-bit)</text>
+<polyline points="264.0,22.0 264.0,62.0" fill="none" stroke="#b0bec5" stroke-width="2"/>
+<polyline points="135.0,64.0 135.0,112.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="20.0" y="112.0" width="230.0" height="44.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="139.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">boot.s (boot sector)</text>
+<text x="276.0" y="107.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">1. Copy itself to 0x70000 and move there</text>
+<text x="276.0" y="128.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">2. Print the banner "Booting TinyITRON 0.1.0 ..." via the BIOS</text>
+<text x="276.0" y="149.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">3. Load sectors 1-128 (64 KB) at linear address 0x3000</text>
+<text x="276.0" y="170.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">4. Far jump to 0x0300:0000 (= 0x3000)</text>
+<polyline points="264.0,94.0 264.0,174.0" fill="none" stroke="#b0bec5" stroke-width="2"/>
+<polyline points="135.0,156.0 135.0,245.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="20.0" y="245.0" width="230.0" height="44.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="272.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">start.s (start of the kernel)</text>
+<text x="276.0" y="219.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">1. Enable A20</text>
+<text x="276.0" y="240.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">2. Load the GDT</text>
+<text x="276.0" y="261.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">3. Set CR0.PE = 1, far jump to the 32-bit code segment</text>
+<text x="276.0" y="282.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">4. Set the data segment registers</text>
+<text x="276.0" y="303.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">5. (CPU 0 only) zero-fill .bss</text>
+<text x="276.0" y="324.5" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">6. Set the per-CPU stack and call main()</text>
+<polyline points="264.0,206.0 264.0,328.0" fill="none" stroke="#b0bec5" stroke-width="2"/>
+<polyline points="135.0,289.0 135.0,358.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="20.0" y="358.0" width="230.0" height="44.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="385.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">main()  (i386/main.c)</text>
+</svg>

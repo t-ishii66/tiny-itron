@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="630" viewBox="0 0 900 630" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="900" height="630" fill="#ffffff"/>
+<text x="122.0" y="24.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00000000</text>
+<rect x="134.0" y="20.0" width="300.0" height="30.0" rx="0" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="39.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">割り込みベクタ表, BIOS データ</text>
+<text x="482.0" y="40.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">ページ 0 は割り当てない (§6)</text>
+<text x="122.0" y="54.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00000500</text>
+<rect x="134.0" y="50.0" width="300.0" height="30.0" rx="0" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="69.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">リアルモード用スタック</text>
+<text x="482.0" y="70.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">start.s の 16 ビット部分だけが使う</text>
+<text x="122.0" y="84.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00003000</text>
+<rect x="134.0" y="80.0" width="300.0" height="30.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="99.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.start .text .rodata .data</text>
+<text x="122.0" y="114.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00006000</text>
+<rect x="134.0" y="110.0" width="300.0" height="30.0" rx="0" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="129.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.user_text .user_data</text>
+<text x="122.0" y="144.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00006840</text>
+<rect x="134.0" y="140.0" width="300.0" height="46.0" rx="0" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="158.6" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.user_bss   shared_count ...</text>
+<text x="284.0" y="176.8" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">user_stack[17][4 KB]</text>
+<text x="122.0" y="190.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00018000</text>
+<rect x="134.0" y="186.0" width="300.0" height="46.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="204.6" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.bss   idt, tss</text>
+<text x="284.0" y="222.8" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">kernel_stack[17][4 KB]</text>
+<text x="122.0" y="236.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002A000</text>
+<rect x="134.0" y="232.0" width="300.0" height="30.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="251.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">page_dir, low_table[2], lapic_table</text>
+<text x="482.0" y="252.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">ページング用の表 (4 KB 境界)</text>
+<text x="122.0" y="266.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002E000</text>
+<rect x="134.0" y="262.0" width="300.0" height="30.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="281.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">tsk[]、セマフォなどの表</text>
+<text x="122.0" y="296.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002E9E0</text>
+<rect x="134.0" y="292.0" width="300.0" height="30.0" rx="0" fill="#ffffff" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="311.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#546e7a">(空き)</text>
+<text x="122.0" y="326.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00070000</text>
+<rect x="134.0" y="322.0" width="300.0" height="30.0" rx="0" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="341.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">boot.s の移動先 (もう使わない)</text>
+<text x="122.0" y="356.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x000B8000</text>
+<rect x="134.0" y="352.0" width="300.0" height="30.0" rx="0" fill="#ffedd5" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="371.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">VGA テキスト画面</text>
+<text x="482.0" y="372.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">video.c が直接書き込む (カーネルページ)</text>
+<text x="122.0" y="386.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00100000</text>
+<rect x="134.0" y="382.0" width="300.0" height="120.0" rx="0" fill="#ffffff" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="446.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238"></text>
+<text x="482.0" y="406.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">A20 を有効にしたので使える</text>
+<text x="122.0" y="506.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00800000</text>
+<rect x="134.0" y="502.0" width="300.0" height="40.0" rx="0" fill="url(#hatch)" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="526.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#546e7a">(割り当てない)</text>
+<text x="122.0" y="546.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x01000000</text>
+<text x="482.0" y="547.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">← 16 MB (QEMU -m 16)</text>
+<text x="284.0" y="406.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#546e7a">(空き)</text>
+<text x="122.0" y="452.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00770000</text>
+<polyline points="134.0,448.0 434.0,448.0" fill="none" stroke="#be185d" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="164.0,448.0 164.0,428.0" fill="none" stroke="#be185d" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="176.0" y="442.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#be185d">CPU 1 の起動時スタック (低いアドレスへ伸びる)</text>
+<text x="122.0" y="486.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x007A0000</text>
+<polyline points="134.0,482.0 434.0,482.0" fill="none" stroke="#0891b2" stroke-width="1" stroke-dasharray="5 4"/>
+<polyline points="164.0,482.0 164.0,462.0" fill="none" stroke="#0891b2" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="176.0" y="476.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#0891b2">CPU 0 の起動時スタック (低いアドレスへ伸びる)</text>
+<text x="482.0" y="296.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">← __bss_end</text>
+<text x="482.0" y="506.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">← ここまでを割り当てる (§6)</text>
+<polyline points="440.0,80.0 448.0,80.0 448.0,140.0 440.0,140.0" fill="none" stroke="#546e7a" stroke-width="1.1"/>
+<text x="454.0" y="94.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">boot.s が読み込んだ範囲 (最大 64 KB)</text>
+<polyline points="460.0,110.0 468.0,110.0 468.0,186.0 460.0,186.0" fill="none" stroke="#15803d" stroke-width="1.1"/>
+<text x="474.0" y="164.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#15803d">ユーザーページ (U/S = 1)</text>
+<text x="284.0" y="568.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" text-anchor="middle" fill="#546e7a">⋮</text>
+<text x="122.0" y="584.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0xFEE00000</text>
+<rect x="134.0" y="580.0" width="300.0" height="30.0" rx="0" fill="#ffedd5" stroke="#263238" stroke-width="1.2"/>
+<text x="284.0" y="599.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">Local APIC のレジスタ (smp.c)</text>
+<text x="482.0" y="600.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">この 4 KB だけ割り当てる</text>
+</svg>

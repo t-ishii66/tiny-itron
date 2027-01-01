@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="400" viewBox="0 0 820 400" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="820" height="400" fill="#ffffff"/>
+<text x="236.0" y="52.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="end" fill="#263238" font-weight="bold">linear address</text>
+<rect x="250.0" y="30.0" width="150.0" height="36.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="325.0" y="52.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">31..22</text>
+<text x="325.0" y="84.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">PDE index</text>
+<rect x="400.0" y="30.0" width="150.0" height="36.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="475.0" y="52.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">21..12</text>
+<text x="475.0" y="84.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">PTE index</text>
+<rect x="550.0" y="30.0" width="170.0" height="36.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="635.0" y="52.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">11..0</text>
+<text x="635.0" y="84.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">offset in the page</text>
+<rect x="20.0" y="143.0" width="80.0" height="34.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="60.0" y="165.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">CR3</text>
+<rect x="170.0" y="160.0" width="140.0" height="180.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<polyline points="170.0,180.0 310.0,180.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="170.0,200.0 310.0,200.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="170.0,220.0 310.0,220.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="170.0,240.0 310.0,240.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="170.0,260.0 310.0,260.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="170.0,280.0 310.0,280.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="170.0,300.0 310.0,300.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="170.0,320.0 310.0,320.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<rect x="170.0" y="220.0" width="140.0" height="20.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="240.0" y="362.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">page_dir[1024]</text>
+<text x="240.0" y="380.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">page directory</text>
+<text x="240.0" y="234.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#263238">PDE</text>
+<rect x="420.0" y="160.0" width="140.0" height="180.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<polyline points="420.0,180.0 560.0,180.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="420.0,200.0 560.0,200.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="420.0,220.0 560.0,220.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="420.0,240.0 560.0,240.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="420.0,260.0 560.0,260.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="420.0,280.0 560.0,280.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="420.0,300.0 560.0,300.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="420.0,320.0 560.0,320.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<rect x="420.0" y="280.0" width="140.0" height="20.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="490.0" y="362.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">page table[1024]</text>
+<text x="490.0" y="380.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">low_table, lapic_table</text>
+<text x="490.0" y="294.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#263238">PTE</text>
+<rect x="650.0" y="160.0" width="140.0" height="180.0" rx="0" fill="#ffffff" stroke="#263238" stroke-width="1.2"/>
+<polyline points="650.0,180.0 790.0,180.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="650.0,200.0 790.0,200.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="650.0,220.0 790.0,220.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="650.0,240.0 790.0,240.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="650.0,260.0 790.0,260.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="650.0,280.0 790.0,280.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="650.0,300.0 790.0,300.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<polyline points="650.0,320.0 790.0,320.0" fill="none" stroke="#cbd5e1" stroke-width="0.8"/>
+<text x="720.0" y="362.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">4 KB page</text>
+<rect x="650.0" y="310.0" width="140.0" height="10.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="700.0" y="304.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">the byte</text>
+<polyline points="100.0,160.0 170.0,160.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="325.0,92.0 325.0,120.0 240.0,120.0 240.0,220.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="310.0,230.0 365.0,230.0 365.0,160.0 420.0,160.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="475.0,92.0 475.0,120.0 490.0,120.0 490.0,280.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="560.0,290.0 605.0,290.0 605.0,160.0 650.0,160.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="635.0,92.0 635.0,120.0 760.0,120.0 760.0,310.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+</svg>

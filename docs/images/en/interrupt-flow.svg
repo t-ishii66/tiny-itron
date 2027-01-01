@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="420" viewBox="0 0 760 420" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="760" height="420" fill="#ffffff"/>
+<rect x="40.0" y="20.0" width="120.0" height="34.0" rx="6" fill="#ffedd5" stroke="#263238" stroke-width="1.2"/>
+<text x="100.0" y="41.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">PIT (timer)</text>
+<polyline points="160.0,37.0 250.0,37.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="205.0" y="30.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">IRQ 0</text>
+<rect x="250.0" y="20.0" width="80.0" height="34.0" rx="6" fill="#ffedd5" stroke="#263238" stroke-width="1.2"/>
+<text x="290.0" y="41.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">PIC</text>
+<polyline points="330.0,37.0 490.0,37.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="30.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">vector 0x80</text>
+<rect x="490.0" y="20.0" width="80.0" height="34.0" rx="6" fill="#ffedd5" stroke="#263238" stroke-width="1.2"/>
+<text x="530.0" y="41.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">CPU</text>
+<polyline points="530.0,54.0 530.0,110.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="540.0" y="86.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">looks up IDT[0x80]</text>
+<rect x="330.0" y="110.0" width="400.0" height="84.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="342.0" y="131.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">intr_irq0</text>
+<text x="720.0" y="131.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">intr.s</text>
+<polyline points="330.0,140.0 730.0,140.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="344.0" y="161.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">SAVE_ALL</text>
+<text x="494.0" y="161.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">push the registers</text>
+<text x="344.0" y="183.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">call c_intr_irq0</text>
+<rect x="20.0" y="190.0" width="270.0" height="106.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="32.0" y="211.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">c_intr_irq0</text>
+<text x="280.0" y="211.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">interrupt.c</text>
+<polyline points="20.0,220.0 290.0,220.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="34.0" y="241.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">timer_ticks++</text>
+<text x="34.0" y="263.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">sched_tick()</text>
+<text x="154.0" y="263.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">count timed waits</text>
+<text x="34.0" y="285.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#263238">send EOI to the PIC</text>
+<polyline points="330.0,179.0 310.0,179.0 310.0,212.0 290.0,212.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polyline points="530.0,194.0 530.0,290.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="330.0" y="290.0" width="400.0" height="106.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="342.0" y="311.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">intr_return</text>
+<text x="720.0" y="311.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="end" fill="#546e7a">intr.s</text>
+<polyline points="330.0,320.0 730.0,320.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="344.0" y="341.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">call switch_task</text>
+<text x="494.0" y="341.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">switch tasks if needed (§11)</text>
+<text x="344.0" y="363.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">RESTORE_ALL</text>
+<text x="494.0" y="363.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">restore the registers</text>
+<text x="344.0" y="385.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">iret</text>
+<text x="494.0" y="385.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">return to the interrupted code</text>
+</svg>

@@ -114,7 +114,7 @@ v0.1.0 は、v0.0.1 とまったく同じ画面・同じ動作のまま、コー
 |---|---:|---:|
 | ソースファイル (.c / .h / .s) | 110 | 27 |
 | コード行数 (コメント・空行を除く) | 9,630 | 1,874 |
-| ドキュメント (docs/jp + README-jp、行数) | 16 本、10,547 (+ refs/ 62 本、20,687) | 7 本、2,157 |
+| ドキュメント (docs/jp + README-jp、行数) | 16 本、10,547 (+ refs/ 62 本、20,687) | 7 本、1,856 (+ 図 28 枚) |
 
 コード行数は `tools/loc.py` で数えた値である (`tools/loc.py v0.0.1` で旧版も数えられる)。
 
@@ -187,19 +187,7 @@ gdb i386/_kernel
 
 ### 起動の流れ
 
-```
-BIOS
-  ↓  セクタ 0 を 0x7C00 に読み込む
-ブートセクタ (boot.s)
-  ↓  カーネルを 0x3000 に読み込む
-start.s
-  ↓  A20、GDT、プロテクトモード
-main() (CPU 0)
-  ↓  ページング、IDT、TSS、PIC、PIT、Local APIC、Task 1 の生成
-  ↓  INIT / STARTUP で CPU 1 を起こす ──▶ CPU 1: start.s → ap_main()
-  ↓                                              ページング、IDT、TSS、Task 2 の生成
-最初のタスクへ (RESTORE_ALL + iret で Ring 3 へ)
-```
+![起動の流れ](docs/images/jp/readme-boot.svg)
 
 ### 特権モデル
 
@@ -213,22 +201,7 @@ main() (CPU 0)
 
 ### syscall とコンテキストスイッチ
 
-```
-ユーザタスク (Ring 3)                カーネル (Ring 0)
-slp_tsk()
-  → call_kernel(TFN_SLP_TSK)
-    → int $0x99  ──[ゲート]──▶  intr_syscall
-                                  SAVE_ALL          レジスタをタスクのカーネルスタックへ
-                                  kernel_lock()
-                                  c_intr_syscall()  → syscall_dispatch() → sys_slp_tsk()
-                                intr_return
-                                  switch_task()     → 必要なら schedule() で別のタスクを選び、
-                                                      そのタスクのフレームを返す
-                                  ESP = 返ったフレーム
-                                  kernel_unlock()
-                                  RESTORE_ALL
-                                  iret  ──────────▶  (別のタスクが) Ring 3 で再開
-```
+![システムコールとコンテキストスイッチ](docs/images/jp/readme-syscall.svg)
 
 詳しくは [docs/jp/interrupt.md](docs/jp/interrupt.md#11-コンテキストスイッチ) を参照。
 
@@ -273,6 +246,7 @@ lib/lib.c         ユーザ側のサービスコール (int $0x99 を呼ぶ)
 include/itron.h   ITRON の型、定数、パケット、機能コード
 include/exd.h     拡張サービス (画面出力など)
 tools/loc.py      行数の集計
+tools/figures.py  ドキュメントの SVG 図を生成 (docs/images/{jp,en}/)
 ```
 
 ## ドキュメント

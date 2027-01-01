@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="360" viewBox="0 0 880 360" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="880" height="360" fill="#ffffff"/>
+<text x="315.0" y="22.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">タスクのカーネルスタック</text>
+<rect x="190.0" y="34.0" width="250.0" height="52.0" rx="0" fill="#ffffff" stroke="#263238" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="315.0" y="64.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#546e7a">(下へ伸びる)</text>
+<rect x="190.0" y="86.0" width="250.0" height="26.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="103.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">es</text>
+<text x="426.0" y="103.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" fill="#263238">0x23</text>
+<rect x="190.0" y="112.0" width="250.0" height="26.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="129.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">ds</text>
+<text x="426.0" y="129.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" fill="#263238">0x23</text>
+<rect x="190.0" y="138.0" width="250.0" height="26.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="155.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">edi … eax</text>
+<text x="426.0" y="155.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" fill="#263238">0</text>
+<rect x="190.0" y="164.0" width="250.0" height="26.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="181.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">eip</text>
+<text x="426.0" y="181.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="end" fill="#263238">タスクの入口</text>
+<rect x="190.0" y="190.0" width="250.0" height="26.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="207.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">cs</text>
+<text x="426.0" y="207.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" fill="#263238">0x1B</text>
+<rect x="190.0" y="216.0" width="250.0" height="26.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="233.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">eflags</text>
+<text x="426.0" y="233.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" fill="#263238">0x202</text>
+<rect x="190.0" y="242.0" width="250.0" height="26.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="259.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">esp</text>
+<text x="426.0" y="259.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="end" fill="#263238">スタックの上端</text>
+<rect x="190.0" y="268.0" width="250.0" height="26.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="204.0" y="285.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">ss</text>
+<text x="426.0" y="285.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="end" fill="#263238">0x23</text>
+<text x="180.0" y="91.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">frame →</text>
+<text x="180.0" y="299.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" fill="#263238">一番上 (= tss.esp0) →</text>
+<text x="456.0" y="116.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">0x23 = ユーザーデータ</text>
+<text x="456.0" y="207.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">ユーザーコード、RPL 3 → iret で Ring 3 に下りる</text>
+<text x="456.0" y="233.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">IF = 1: Ring 3 に入った瞬間から割り込みを受け付ける</text>
+<rect x="720.0" y="112.0" width="140.0" height="44.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="790.0" y="129.9" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#263238">タスクの関数</text>
+<text x="790.0" y="146.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#263238">(user.c)</text>
+<polyline points="440.0,177.0 680.0,177.0 680.0,134.0 720.0,134.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="720.0" y="278.0" width="140.0" height="44.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="790.0" y="295.9" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#263238">ユーザースタック</text>
+<text x="790.0" y="312.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#263238">user_stack[id]</text>
+<polyline points="440.0,255.0 680.0,255.0 680.0,300.0 720.0,300.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+</svg>

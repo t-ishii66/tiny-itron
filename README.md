@@ -113,7 +113,7 @@ The screen was compared side by side with v0.0.1, one 80 × 25 cell at a time, a
 |---|---:|---:|
 | Source files (.c / .h / .s) | 110 | 27 |
 | Lines of code (excluding comments and blank lines) | 9,630 | 1,874 |
-| Documentation (docs/jp + README-jp, lines) | 16 files, 10,547 (+ refs/ 62 files, 20,687) | 7 files, 2,157 |
+| Documentation (docs/jp + README-jp, lines) | 16 files, 10,547 (+ refs/ 62 files, 20,687) | 7 files, 1,856 (+ 28 figures) |
 
 Lines of code are counted with `tools/loc.py` (`tools/loc.py v0.0.1` counts the old version too).
 
@@ -186,19 +186,7 @@ See [docs/en/debug.md](docs/en/debug.md) for details.
 
 ### Boot flow
 
-```
-BIOS
-  ↓  loads sector 0 into 0x7C00
-boot sector (boot.s)
-  ↓  loads the kernel into 0x3000
-start.s
-  ↓  A20, GDT, protected mode
-main() (CPU 0)
-  ↓  paging, IDT, TSS, PIC, PIT, Local APIC, create Task 1
-  ↓  wake CPU 1 with INIT / STARTUP ──▶ CPU 1: start.s → ap_main()
-  ↓                                              paging, IDT, TSS, create Task 2
-to the first task (to Ring 3 via RESTORE_ALL + iret)
-```
+![Boot flow](docs/images/en/readme-boot.svg)
 
 ### Privilege model
 
@@ -212,22 +200,7 @@ Touching kernel data causes a #PF.
 
 ### Syscall and context switch
 
-```
-User task (Ring 3)                   Kernel (Ring 0)
-slp_tsk()
-  → call_kernel(TFN_SLP_TSK)
-    → int $0x99  ──[gate]──▶  intr_syscall
-                                  SAVE_ALL          registers to the task's kernel stack
-                                  kernel_lock()
-                                  c_intr_syscall()  → syscall_dispatch() → sys_slp_tsk()
-                                intr_return
-                                  switch_task()     → if needed, schedule() picks another task
-                                                      and returns that task's frame
-                                  ESP = returned frame
-                                  kernel_unlock()
-                                  RESTORE_ALL
-                                  iret  ──────────▶  (another task) resumes in Ring 3
-```
+![System call and context switch](docs/images/en/readme-syscall.svg)
 
 See [docs/en/interrupt.md](docs/en/interrupt.md#11-context-switch) for details.
 
@@ -272,6 +245,7 @@ lib/lib.c         user-side service calls (invoke int $0x99)
 include/itron.h   ITRON types, constants, packets, function codes
 include/exd.h     extended services (screen output, etc.)
 tools/loc.py      line counting
+tools/figures.py  generates the SVG figures of the docs (docs/images/{jp,en}/)
 ```
 
 ## Documentation

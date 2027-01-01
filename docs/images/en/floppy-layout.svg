@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="160" viewBox="0 0 800 160" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="800" height="160" fill="#ffffff"/>
+<rect x="20.0" y="36.0" width="100.0" height="50.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="70.0" y="65.3" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">boot/boot</text>
+<rect x="120.0" y="36.0" width="420.0" height="50.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="330.0" y="57.2" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">kernel</text>
+<text x="330.0" y="73.4" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">start.s → code → constants → initialised data</text>
+<rect x="540.0" y="36.0" width="220.0" height="50.0" rx="0" fill="url(#hatch)" stroke="#263238" stroke-width="1.2"/>
+<text x="650.0" y="65.3" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">zero-filled</text>
+<text x="90.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">sector 0</text>
+<text x="350.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">sectors 1-</text>
+<text x="670.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">the rest</text>
+<polyline points="120.0,92.0 120.0,100.0 540.0,100.0 540.0,92.0" fill="none" stroke="#546e7a" stroke-width="1.1"/>
+<text x="330.0" y="116.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">boot.s always reads sectors 1-128 (64 KB)</text>
+<text x="650.0" y="116.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">run.sh pads it to 1.44 MB</text>
+</svg>

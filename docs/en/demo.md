@@ -99,10 +99,7 @@ This is mutual exclusion between tasks running separately on two CPUs.
 
 ### 3.3 Flow of key input
 
-```
- key ─IRQ 1─▶ key_intr ─ipsnd_dtq─▶ [dtq 2] ─rcv_dtq─▶ Task 4 ─psnd_mbf─▶ [mbf 1] ─trcv_mbf─▶ Task 1
-        interrupt handler on CPU 0           CPU 1                              CPU 0
-```
+![How a key reaches Task 1](../images/en/key-path.svg)
 
 - The keyboard interrupt handler on CPU 0 sends characters one at a time to data queue 2 ([interrupt.md §12](interrupt.md#12-keyboard-irq-1))
 - Task 4 on CPU 1 waits with `rcv_dtq`, and when a character arrives it wakes up and displays it.
@@ -120,14 +117,7 @@ For how each object works, see [kernel.md §7](kernel.md#7-semaphores-data-queue
 
 The screen is 80 × 25 16-bit cells laid out starting from physical address 0xB8000.
 
-```
- address of cell (row, col) = 0xB8000 + (row × 80 + col) × 2
-
-  15      12 11       8 7                 0
- ┌──────────┬──────────┬───────────────────┐
- │ bg color │ fg color │ char code (ASCII) │
- └──────────┴──────────┴───────────────────┘
-```
+![Cells of the VGA text screen](../images/en/vga-cell.svg)
 
 | Value | Color | Use in the demo |
 |----|----|--------------|

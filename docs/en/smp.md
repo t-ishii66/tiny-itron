@@ -66,19 +66,7 @@ Therefore, both `sched_tick()`, which counts timed waits, and the keyboard's `ke
 
 When CPU 0's `main()` calls `smp_start_ap()`, CPU 1 starts running in the following order.
 
-```
- CPU 0 (BSP)                                   CPU 1 (AP)
- smp_start_ap()                                (stopped)
-   cpu_num = 1
-   ICR ← INIT           ─────────────────────▶ initialized, waits for STARTUP
-   (wait)
-   ICR ← STARTUP, 3     ─────────────────────▶ in real mode, CS:IP = 0x0300:0000
-   (wait)                                        = executes from physical 0x3000 (start.s)
-   ICR ← STARTUP, 3     (2nd time; ignored if      start.s: to protected mode
-                         it woke on the 1st)       cpu_num == 1 → ap_entry
- run_first_task(0)                               ESP = 0x770000
-                                                 ap_main()
-```
+![Steps by which CPU 0 wakes CPU 1](../images/en/ap-start.svg)
 
 - The order INIT, STARTUP, STARTUP is the procedure defined by Intel's MultiProcessor Specification
 - The ICR destination is "all excluding self" (0x000C0000). Since there are 2 CPUs, this means CPU 1

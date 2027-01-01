@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="470" viewBox="0 0 860 470" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="860" height="470" fill="#ffffff"/>
+<rect x="10.0" y="10.0" width="250.0" height="450.0" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2"/>
+<text x="24.0" y="32.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#15803d" font-weight="bold">ユーザータスク (Ring 3)</text>
+<rect x="280.0" y="10.0" width="570.0" height="450.0" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+<text x="294.0" y="32.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#1d4ed8" font-weight="bold">カーネル (Ring 0)</text>
+<rect x="300.0" y="130.0" width="530.0" height="106.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="312.0" y="151.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">intr_syscall</text>
+<polyline points="300.0,160.0 830.0,160.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="314.0" y="181.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">SAVE_ALL</text>
+<text x="464.0" y="181.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">レジスタをタスクのカーネルスタックへ</text>
+<text x="314.0" y="203.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">kernel_lock()</text>
+<text x="314.0" y="225.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">c_intr_syscall()</text>
+<text x="464.0" y="225.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">→ syscall_dispatch() → sys_slp_tsk()</text>
+<rect x="30.0" y="57.0" width="210.0" height="32.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="77.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">slp_tsk()</text>
+<polyline points="135.0,89.0 135.0,109.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="30.0" y="109.0" width="210.0" height="32.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="129.3" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#263238">call_kernel(TFN_SLP_TSK)</text>
+<polyline points="135.0,141.0 135.0,161.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="30.0" y="161.0" width="210.0" height="32.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="181.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">int $0x99</text>
+<polyline points="240.0,177.0 300.0,177.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="270.0" y="170.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">ゲート</text>
+<polyline points="565.0,236.0 565.0,260.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="300.0" y="260.0" width="530.0" height="172.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="312.0" y="281.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#263238" font-weight="bold">intr_return</text>
+<polyline points="300.0,290.0 830.0,290.0" fill="none" stroke="#90a4ae" stroke-width="0.8"/>
+<text x="314.0" y="311.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">switch_task()</text>
+<text x="464.0" y="311.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">必要なら schedule() で別のタスクを選び、</text>
+<text x="314.0" y="333.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238"></text>
+<text x="464.0" y="333.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">そのタスクのフレームを返す</text>
+<text x="314.0" y="355.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">ESP = 返ったフレーム</text>
+<text x="314.0" y="377.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">kernel_unlock()</text>
+<text x="314.0" y="399.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">RESTORE_ALL</text>
+<text x="314.0" y="421.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238">iret</text>
+<rect x="30.0" y="393.0" width="210.0" height="48.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="135.0" y="412.6" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">(別のタスクが)</text>
+<text x="135.0" y="430.8" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">Ring 3 で再開</text>
+<polyline points="300.0,417.0 240.0,417.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+</svg>

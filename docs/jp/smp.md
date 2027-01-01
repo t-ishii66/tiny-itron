@@ -66,19 +66,7 @@ PIT (IRQ 0) とキーボード (IRQ 1) は、これまでどおり PIC (i8259) �
 
 CPU 0 の `main()` が `smp_start_ap()` を呼ぶと、次の順で CPU 1 が動き出す。
 
-```
- CPU 0 (BSP)                                   CPU 1 (AP)
- smp_start_ap()                                (停止中)
-   cpu_num = 1
-   ICR ← INIT           ─────────────────────▶ 初期化されて STARTUP を待つ
-   (待つ)
-   ICR ← STARTUP, 3     ─────────────────────▶ リアルモードで CS:IP = 0x0300:0000
-   (待つ)                                        = 物理 0x3000 (start.s) から実行
-   ICR ← STARTUP, 3     (2 回目。1 回目で       start.s: プロテクトモードへ
-                         起きていれば無視される)  cpu_num == 1 → ap_entry
- run_first_task(0)                               ESP = 0x770000
-                                                 ap_main()
-```
+![CPU 0 が CPU 1 を起こす手順](../images/jp/ap-start.svg)
 
 - INIT、STARTUP、STARTUP の順は、Intel の MultiProcessor Specification が定める手順である
 - ICR の宛先には「自分以外の全員」(0x000C0000) を使う。CPU が 2 つなので、CPU 1 のことになる

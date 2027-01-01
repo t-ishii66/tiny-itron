@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="215" viewBox="0 0 860 215" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="860" height="215" fill="#ffffff"/>
+<rect x="30.0" y="36.0" width="200.0" height="56.0" rx="0" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<text x="130.0" y="68.3" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">offset[15:0]</text>
+<rect x="230.0" y="36.0" width="200.0" height="56.0" rx="0" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<text x="330.0" y="60.2" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">selector</text>
+<text x="330.0" y="76.4" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">0x08</text>
+<rect x="430.0" y="36.0" width="100.0" height="56.0" rx="0" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<text x="480.0" y="68.3" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">0</text>
+<rect x="530.0" y="36.0" width="100.0" height="56.0" rx="0" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="580.0" y="60.2" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">type</text>
+<text x="580.0" y="76.4" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">0x8E</text>
+<rect x="630.0" y="36.0" width="200.0" height="56.0" rx="0" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<text x="730.0" y="68.3" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">offset[31:16]</text>
+<text x="80.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 0</text>
+<text x="180.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 1</text>
+<text x="280.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 2</text>
+<text x="380.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 3</text>
+<text x="480.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 4</text>
+<text x="580.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 5</text>
+<text x="680.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 6</text>
+<text x="780.0" y="29.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">byte 7</text>
+<text x="30.0" y="126.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238" font-weight="bold">offset</text>
+<text x="120.0" y="126.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">address of the entry point (intr_irq0 etc.), split into low and high 16 bits</text>
+<text x="30.0" y="150.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238" font-weight="bold">selector</text>
+<text x="120.0" y="150.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">0x08 = kernel code</text>
+<text x="30.0" y="174.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238" font-weight="bold">type</text>
+<text x="120.0" y="174.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">0x8E = present | DPL 0 | 32-bit interrupt gate</text>
+<text x="30.0" y="198.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="start" fill="#263238" font-weight="bold"></text>
+<text x="120.0" y="198.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">0xEE = same with DPL 3 (system call only)</text>
+</svg>

@@ -7,27 +7,7 @@ The files covered are `i386/boot/boot.s`, `i386/start.s`, `i386/kernel.ld`, and 
 
 ## 1. Overall flow
 
-```
- Power-on
-   │  The BIOS reads sector 0 (512 bytes) of the floppy into 0x7C00,
-   │  and jumps to 0x7C00 while still in real mode (16-bit)
-   ▼
- boot.s (boot sector)
-   │  1. Copy itself to 0x70000 and move there
-   │  2. Print the banner "Booting TinyITRON 0.1.0 ..." via the BIOS
-   │  3. Read sectors 1-128 (64 KB) into linear address 0x3000
-   │  4. Far jump to 0x0300:0000 (= 0x3000)
-   ▼
- start.s (start of the kernel image)
-   │  1. Enable A20
-   │  2. Load the GDT
-   │  3. Set CR0.PE = 1 and far jump to the 32-bit code segment
-   │  4. Set the data segment registers
-   │  5. (CPU 0 only) Zero-clear .bss
-   │  6. Set up the per-CPU stack and call main()
-   ▼
- main() (i386/main.c)
-```
+![Flow from power-on to main()](../images/en/boot-flow.svg)
 
 CPU 1 (AP) also goes through the same `start.s` later. Because of the SIPI that CPU 0 sends,
 CPU 1 does not go through boot.s and starts executing directly from 0x3000. See [smp.md](smp.md) for details.
@@ -58,18 +38,7 @@ make clean
 
 `i386/Makefile` produces files in the following order.
 
-```
- boot/boot.s ──as + ld──▶ boot/boot   boot sector (512-byte raw binary)
-
- start.s ─┐
- main.c  ─┼─as / gcc──▶ *.o ──ld (kernel.ld)──▶ _kernel   ELF (with symbols for GDB)
- video.c ─┘                                        │
-                                          objcopy -O binary
-                                                   ▼
-                                                 kernel    raw binary (start = 0x3000)
-
- boot/boot + kernel ──cat──▶ i386      run.sh writes this at the start of the floppy image
-```
+![Files that make builds](../images/en/build-flow.svg)
 
 An ELF file carries header information such as "which address to place it at", but the boot sector
 has no ability to interpret ELF. So `objcopy -O binary` strips the headers and
@@ -78,11 +47,7 @@ into 0x3000 as is.
 
 ### 2.3 Floppy image structure
 
-```
- sector  0        boot/boot   (boot.s)
- sector  1-       kernel      (start.s → C code → constants → initialized variables)
- rest             filled with 0  (run.sh extends it to 1.44 MB)
-```
+![Floppy image structure](../images/en/floppy-layout.svg)
 
 boot.s does not know the actual size of `kernel`; it always reads `SECTORS` (= 128) sectors = 64 KB.
 If kernel grows larger than this, the tail would not be read, so `i386/Makefile`
@@ -91,18 +56,7 @@ The two values must be kept in sync by hand.
 
 ### 2.4 Linker script (kernel.ld)
 
-```
- 0x3000          .start      start.s (entry for both CPUs, GDT, cpu_num)
-                 .text       kernel code
-                 .rodata     kernel constants (strings, etc.)
-                 .data       kernel initialized global variables
- 4 KB boundary __user_start ── from here, pages Ring 3 can touch (§6) ──
-                 .user_text  user-side code (user.o and libc.a)
-                 .user_data  user-side constants and initialized variables
-                 .user_bss   user-side uninitialized variables, user stacks  ← not included in kernel
- 4 KB boundary __user_end   ───────────────────────────────
-                 .bss        kernel uninitialized (0) global variables      ← not included in kernel
-```
+![Sections laid out by kernel.ld](../images/en/kernel-layout.svg)
 
 - `.start` is placed at 0x3000 because boot.s reads kernel into 0x3000 and
   jumps to its start (the reason for choosing 0x3000 is in §3.2)
@@ -204,16 +158,7 @@ Every segment is a "flat model" with base 0 and limit 4 GB.
 Address translation by segments effectively does nothing, and segments are used only to distinguish privilege levels (DPL).
 The only thing that differs between descriptors is the access byte.
 
-```
- Descriptor (8 bytes)
- ┌────────────┬────────────┬──────────┬────────┬─────────────────┬────────────┐
- │limit[15:0] │ base[15:0] │base[23:16]│ access │flags│limit[19:16]│ base[31:24]│
- │  0xFFFF    │   0x0000   │   0x00   │  0x9A  │  0xC │   0xF     │    0x00    │
- └────────────┴────────────┴──────────┴────────┴─────────────────┴────────────┘
- access: 0x9A = present, DPL 0, code, readable     0xFA = same with DPL 3
-         0x92 = present, DPL 0, data, writable     0xF2 = same with DPL 3
- flags : 0xC  = G (count the limit in 4 KB units) + D/B (32-bit segment)
-```
+![GDT descriptor](../images/en/gdt-descriptor.svg)
 
 The TSS descriptor is added at the stage that handles interrupts and tasks ([interrupt.md](interrupt.md)).
 
@@ -237,17 +182,7 @@ From then on, addresses are linear addresses (at this point the same as physical
 
 ### 4.5 Clearing .bss and identifying the CPU
 
-```
-          cpu_num == 0 ?
-          ┌────┴────┐
-         yes        no
-    (CPU 0: BSP)   (CPU 1: AP)
-          │           │
-  fill .bss with 0    │  (does nothing, since CPU 0 already filled it)
-  ESP = 0x7A0000    ESP = 0x770000
-          │           │
-     call main     call ap_main
-```
+![Branching between CPU 0 and CPU 1 by cpu_num](../images/en/cpu-branch.svg)
 
 - `cpu_num` is a variable placed inside start.s (the `.start` section) with initial value 0.
   Since it is included in the image, it is always 0 when CPU 0 first reads it.
@@ -267,40 +202,7 @@ The physical memory after the kernel starts running is as follows.
 Addresses from 0x3000 up are the values of `nm i386/_kernel` when the current code was built.
 They move when the code changes, but the order is fixed by kernel.ld.
 
-```
- 0x00000000 ┌───────────────────────────────┐
-            │ interrupt vector table, BIOS  │ page 0 is not mapped (§6)
- 0x00000500 ├───────────────────────────────┤
-            │ real-mode stack               │ used only by the 16-bit part of start.s
- 0x00003000 ├───────────────────────────────┤ ─┐
-            │ .start .text .rodata .data    │  │ range read by boot.s
- 0x00006000 ├───────────────────────────────┤  │ (up to 64 KB)
-            │ .user_text .user_data         │ ─┘ ┐
- 0x00006840 ├───────────────────────────────┤    │ user pages
-            │ .user_bss  shared_count, etc. │    │ (U/S = 1)
-            │            user_stack[17][4KB]│    │
- 0x00018000 ├───────────────────────────────┤    ┘
-            │ .bss  idt, tss                │
-            │       kernel_stack[17][4KB]   │
- 0x0002A000 │       page_dir, low_table[2], │ tables for paging (4 KB boundary)
-            │       lapic_table             │
- 0x0002E000 │       tsk[], semaphore tables │
- 0x0002E9E0 ├───────────────────────────────┤ __bss_end
-            │        (free)                 │
- 0x00070000 ├───────────────────────────────┤
-            │ boot.s relocation (unused now)│
- 0x000B8000 ├───────────────────────────────┤
-            │ VGA text screen               │ video.c writes directly (kernel page)
- 0x00100000 ├───────────────────────────────┤
-            │        (free)                 │ usable since A20 is enabled
- 0x00770000 │ ← CPU 1 boot-time stack       │ (grows downward)
- 0x007A0000 │ ← CPU 0 boot-time stack       │ (grows downward)
- 0x00800000 ├───────────────────────────────┤ mapped up to here (§6)
-            │        (not mapped)           │
- 0x01000000 └───────────────────────────────┘ 16 MB (QEMU -m 16)
-
- 0xFEE00000   Local APIC registers (smp.c)     only this 4 KB is mapped
-```
+![Physical memory map](../images/en/memory-map.svg)
 
 - The boot-time stacks are used only until `main()` / `ap_main()` enters the first task.
   After that, the CPU runs on the per-task kernel stack (`kernel_stack[]`) ([interrupt.md §10](interrupt.md#10-entering-ring-3))
@@ -324,14 +226,7 @@ For an example of the exception output, see [interrupt.md §7](interrupt.md#7-ex
 
 ### 6.2 Two-level tables
 
-```
- linear address  [ 31..22 | 21..12 | 11..0 ]
-                  │         │        └─ offset within the page
-                  │         └─ page table index (PTE)
-                  └─ page directory index (PDE)
-
- CR3 ──▶ page_dir[1024] ──PDE──▶ page table[1024] ──PTE──▶ 4 KB page
-```
+![Two-level paging](../images/en/paging.svg)
 
 One page table covers 1024 × 4 KB = 4 MB. The tables `page.c` builds are the following 3.
 

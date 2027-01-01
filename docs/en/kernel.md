@@ -25,17 +25,7 @@ A task is the unit of execution in μITRON. Each task has the following.
 
 ## 2. Task states
 
-```
-              act_tsk / cre_tsk(TA_ACT)        schedule()
-  TTS_DMT ──────────────────────────▶ TTS_RDY ───────────▶ TTS_RUN
- (dormant)     make_ready()            (ready)   ◀─────────── (running)
-                                         ▲     another task chosen │
-                                         │                         │ slp_tsk etc.
-                             wup_tsk etc.│                         │ make_wait()
-                             make_ready()│                         ▼
-                                         └──────────────────── TTS_WAI
-                                                                 (waiting)
-```
+![Task state transitions](../images/en/task-states.svg)
 
 | State | Meaning |
 |------|------|
@@ -137,24 +127,11 @@ A `wup_tsk` is not lost even if the other task has not called `slp_tsk` yet.
 If the other task is not waiting, the wakeup request count `wupcnt` is incremented by 1.
 The next time that task calls `slp_tsk`, `wupcnt` is decremented by 1 and it returns immediately without waiting.
 
-```
- Task 1                      Task 3 (still before slp_tsk)
- wup_tsk(3)  ─────────────▶  wupcnt: 0 → 1
-                             ...
-                             slp_tsk(): wupcnt 1 → 0, returns without waiting
-```
+![A wakeup request that arrived before slp_tsk](../images/en/wakeup-early.svg)
 
 Task 1 and Task 3 in the demo take turns running with these two (`kernel/user.c`).
 
-```
- Task 1                              Task 3
- cre_tsk(3), act_tsk(3) ───────────▶ slp_tsk()   wait for the first turn
- ┌▶ count and display
- │  wup_tsk(3) ─────────────────────▶ wake up
- │  slp_tsk()                         count and display
- │  wake up ◀──────────────────────── wup_tsk(1)
- └──                                  slp_tsk()
-```
+![Task 1 and Task 3 taking turns](../images/en/sleep-wakeup.svg)
 
 ---
 
@@ -196,13 +173,7 @@ The waiting task's EAX is in the frame saved on the kernel stack
 `release_wait()` rewrites the EAX of that frame with `proc_set_return()` (i386/proc.c), and then
 calls `make_ready()`. When the task is next chosen, RESTORE_ALL puts that value back into EAX.
 
-```
- The waiting task's kernel stack
- ┌──────────────────────────┐
- │ pt_regs: ... eax ...     │ ◀─ tsk[id].kern_esp
- └────────────▲─────────────┘
-              │ proc_set_return(id, E_TMOUT) rewrites this
-```
+![Writing the return value to EAX in the saved frame](../images/en/return-value.svg)
 
 ---
 
@@ -216,9 +187,7 @@ calls `make_ready()`. When the task is next chosen, RESTORE_ALL puts that value 
 | Data queue (`sys_dtq.c`) | One word of data | `cre_dtq`, `ipsnd_dtq` (for interrupt handlers), `rcv_dtq` | dtq 2 for keys, one character at a time (interrupt → Task 4) |
 | Message buffer (`sys_mbf.c`) | A variable-length byte sequence (copied) | `cre_mbf`, `psnd_mbf`, `trcv_mbf` | mbf 1 for one typed line (Task 4 → Task 1) |
 
-```
- key ─IRQ 1─▶ ipsnd_dtq ─▶ [dtq 2] ─rcv_dtq─▶ Task 4 ─psnd_mbf─▶ [mbf 1] ─trcv_mbf─▶ Task 1
-```
+![How a key reaches Task 1](../images/en/key-path.svg)
 
 The IDs for each are 1-4 (`MAX_SEMID`, etc.). The demo uses only 1 and 2; the rest are left free for experiments.
 For the data area, passing `NULL` in the creation packet uses a static array in the kernel
@@ -271,13 +240,7 @@ When no one is waiting on the other side, data accumulates in the object's ring 
 - Data queue: a ring of `dtqcnt` words. Represented by `head` (the oldest data) and `count` (the number of items)
 - Message buffer: a ring of `mbfsz` bytes. For each message, "length (4-byte UINT) + body" is written
 
-```
- Message buffer
- ┌────────┬───────┬────────┬─────┬──────────────┐
- │ len 5  │ hello │ len 2  │ hi  │   (free)     │
- └────────┴───────┴────────┴─────┴──────────────┘
- ▲ head (oldest)                   ▲ head + used   (both wrap around at mbfsz)
-```
+![Shape of the message buffer](../images/en/mbf-ring.svg)
 
 When the ring is full, `ipsnd_dtq` / `psnd_mbf` do not send and return `E_TMOUT` (the key is discarded).
 

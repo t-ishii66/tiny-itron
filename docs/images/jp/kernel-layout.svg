@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="410" viewBox="0 0 820 410" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="820" height="410" fill="#ffffff"/>
+<rect x="150.0" y="30.0" width="220.0" height="40.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="260.0" y="55.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.start</text>
+<text x="386.0" y="55.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">start.s (両 CPU の入口、GDT、cpu_num)</text>
+<text x="140.0" y="35.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x3000</text>
+<rect x="150.0" y="70.0" width="220.0" height="40.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="260.0" y="95.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.text</text>
+<text x="386.0" y="95.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">カーネルのコード</text>
+<rect x="150.0" y="110.0" width="220.0" height="40.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="260.0" y="135.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.rodata</text>
+<text x="386.0" y="135.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">カーネルの定数 (文字列など)</text>
+<rect x="150.0" y="150.0" width="220.0" height="40.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
+<text x="260.0" y="175.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.data</text>
+<text x="386.0" y="175.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">カーネルの初期値付きグローバル変数</text>
+<rect x="150.0" y="190.0" width="220.0" height="40.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="260.0" y="215.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.user_text</text>
+<text x="386.0" y="215.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">ユーザー側のコード (user.o と libc.a)</text>
+<text x="140.0" y="195.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">__user_start</text>
+<text x="140.0" y="209.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" fill="#546e7a">4 KB 境界</text>
+<rect x="150.0" y="230.0" width="220.0" height="40.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
+<text x="260.0" y="255.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.user_data</text>
+<text x="386.0" y="255.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">ユーザー側の定数と初期値付きの変数</text>
+<rect x="150.0" y="270.0" width="220.0" height="40.0" rx="6" fill="#dcfce7" stroke="#263238" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="260.0" y="295.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.user_bss</text>
+<text x="386.0" y="295.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">ユーザー側の初期値なしの変数、ユーザースタック</text>
+<rect x="150.0" y="310.0" width="220.0" height="40.0" rx="6" fill="#dbeafe" stroke="#263238" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="260.0" y="335.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238">.bss</text>
+<text x="386.0" y="335.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="start" fill="#546e7a">カーネルの初期値なし (0) のグローバル変数</text>
+<text x="140.0" y="315.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">__user_end</text>
+<text x="140.0" y="329.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" text-anchor="end" fill="#546e7a">4 KB 境界</text>
+<polyline points="720.0,190.0 728.0,190.0 728.0,310.0 720.0,310.0" fill="none" stroke="#15803d" stroke-width="1.1"/>
+<text x="734.0" y="237.2" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#15803d">Ring 3 が</text>
+<text x="734.0" y="254.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#15803d">触れるページ</text>
+<text x="734.0" y="270.8" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#15803d">(§6)</text>
+<rect x="20.0" y="372.0" width="26.0" height="16.0" rx="2" fill="#ffffff" stroke="#263238" stroke-width="1.2"/>
+<text x="54.0" y="385.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">kernel (生バイナリ) に入る</text>
+<rect x="300.0" y="372.0" width="26.0" height="16.0" rx="2" fill="#ffffff" stroke="#263238" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="334.0" y="385.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">入らない (start.s が 0 で埋める)</text>
+</svg>

@@ -10,21 +10,7 @@ Which task is chosen (the scheduling rules) is explained in [kernel.md](kernel.m
 
 Taking the timer interrupt as an example, processing proceeds in the following order.
 
-```
- PIT (timer) ──IRQ 0──▶ PIC ──vector 0x80──▶ CPU
-                                               │ looks up IDT[0x80]
-                                               ▼
-                                   intr_irq0 (intr.s)
-                                     SAVE_ALL      push registers onto the stack
-                                     call c_intr_irq0   ── interrupt.c
-                                                          timer_ticks++
-                                                          sched_tick()  count down timed waits
-                                                          send EOI to the PIC
-                                   intr_return
-                                     call switch_task   ── switch tasks if needed (§11)
-                                     RESTORE_ALL   restore registers
-                                     iret          return to where it was interrupted
-```
+![Flow of a timer interrupt](../images/en/interrupt-flow.svg)
 
 ---
 
@@ -52,14 +38,7 @@ but anywhere from 32 up is fine. 0x80 / 0x90 / 0x99 are fixed values carried ove
 The IDT (Interrupt Descriptor Table) is a table of "vector number → address where processing starts".
 `idt_init()` fills the 256 entries (gates) and tells the CPU its location with the `lidt` instruction.
 
-```
- Gate (8 bytes)
- ┌──────────────┬──────────┬──────┬──────┬───────────────┐
- │ offset[15:0] │ selector │  0   │ type │ offset[31:16] │
- └──────────────┴──────────┴──────┴──────┴───────────────┘
-   entry address   0x08         type 0x8E = present | DPL 0 | 32-bit interrupt gate
-   (low 16 bits)  (kernel code) type 0xEE = same with DPL 3 (system call only)
-```
+![IDT gate](../images/en/idt-gate.svg)
 
 A gate's DPL is the lowest privilege level that can invoke that vector with an `int` instruction.
 Only the system call gate is DPL 3, so that Ring 3 tasks can execute `int $0x99`.
@@ -78,14 +57,7 @@ Hardware interrupts and exceptions are accepted regardless of the gate's DPL.
 The PIC (Programmable Interrupt Controller) converts device IRQ lines into CPU vectors.
 A PC/AT has two of them, and the slave's output goes into the master's IRQ 2.
 
-```
- IRQ 0 (PIT)      ─┐
- IRQ 1 (keyboard) ─┤
-   ...            ─┼─▶ master (ports 0x20 / 0x21) ──▶ CPU
- IRQ 2 ◀──────────┘         ▲
-                            │
- IRQ 8-15         ───▶ slave (ports 0xA0 / 0xA1)
-```
+![Master and slave PICs](../images/en/pic.svg)
 
 ### 4.1 Initialization
 
@@ -137,18 +109,7 @@ decrements the remaining time of tasks in timed waits by 1 ([kernel.md §6](kern
 Before jumping to the entry point, the CPU pushes onto the stack the information needed to return to the interrupted processing.
 What it pushes depends on the privilege level at the time of the interrupt.
 
-```
- When coming from Ring 3             When coming from Ring 0
- (switches stacks)                   (stays on the same stack)
-
- ┌──────────┐ high address        ┌──────────┐
- │    SS    │                     │  EFLAGS  │
- │   ESP    │                     │    CS    │
- │  EFLAGS  │                     │   EIP    │ ← ESP
- │    CS    │                     └──────────┘
- │   EIP    │ ← ESP
- └──────────┘
-```
+![What the CPU pushes](../images/en/cpu-push.svg)
 
 When coming from Ring 3, the CPU switches to the kernel stack written in the TSS,
 and also pushes the original stack (SS / ESP) there. Some exceptions (#GP, #PF, etc.)
@@ -159,22 +120,7 @@ additionally push a one-word error code below EIP.
 An IRQ entry point first pushes the general-purpose registers and DS / ES with the `SAVE_ALL` macro.
 Together with the part the CPU pushed, this takes the shape of `struct pt_regs` (interrupt.h).
 
-```
- ESP+0x00  ES     ┐
- ESP+0x04  DS     │
- ESP+0x08  EDI    │
- ESP+0x0C  ESI    │ pushed by SAVE_ALL
- ESP+0x10  EBP    │
- ESP+0x14  EBX    │
- ESP+0x18  EDX    │
- ESP+0x1C  ECX    │
- ESP+0x20  EAX    ┘
- ESP+0x24  EIP    ┐
- ESP+0x28  CS     │ pushed by the CPU
- ESP+0x2C  EFLAGS ┘
- ESP+0x30  ESP    ┐ only when coming from Ring 3
- ESP+0x34  SS     ┘
-```
+![The frame SAVE_ALL builds](../images/en/pt-regs.svg)
 
 After that, the kernel data selector (0x10) is loaded into DS / ES. This is so that C code can handle kernel data
 even if the interrupted processing was running with user selectors.
@@ -229,15 +175,7 @@ As described in §6.1, when an interrupt arrives while running in Ring 3, the CP
 before pushing the frame. This is because the user's stack cannot be trusted.
 The destination of the switch is written in the TSS (Task State Segment).
 
-```
- Interrupt occurs in Ring 3
-   │  The CPU reads the TSS pointed to by the Task Register
-   ▼
- SS = tss.ss0 (0x10), ESP = tss.esp0   ← kernel stack from here
-   │
-   ▼
- push SS, ESP, EFLAGS, CS, EIP and go to the entry point
-```
+![Flow of getting the kernel stack from the TSS](../images/en/tss.svg)
 
 - The TSS is originally a structure (104 bytes) for hardware task switching.
   This kernel does not use that feature, and sets only `esp0` and `ss0`, which the CPU reads
@@ -268,24 +206,7 @@ So it is written at run time by C code.
 
 ### 9.1 Flow
 
-```
- Ring 3: print_at(4, 0, "...", 0x07)                          lib/lib.c
-           │  call_kernel(): EAX = function code, EBX-EDI = arguments
-           │  int $0x99
-           ▼
- Ring 0: intr_syscall                                          intr.s
-           │  SAVE_ALL        (the user's EAX-EDI go into pt_regs)
-           │  push ESP        (= pass struct pt_regs * as the argument)
-           ▼
-         c_intr_syscall(regs)                                 interrupt.c
-           │  regs->eax = syscall_dispatch(regs->eax, regs->ebx, ...)
-           ▼
-         syscall_dispatch(fncd, a1..a5)                        kernel/syscall.c
-           │  switch (fncd) calls each service's function
-           ▼
-         intr_return: RESTORE_ALL  (regs->eax goes back into the user's EAX)
-                      iret         (to Ring 3)
-```
+![Flow of a system call](../images/en/syscall-flow.svg)
 
 ### 9.2 Register convention
 
@@ -321,18 +242,7 @@ to `iret` from a frame containing Ring 3 selectors.
 jumps to `intr_resume` (RESTORE_ALL + iret), the latter half of the common return path.
 From the CPU's point of view, this is indistinguishable from "returning to a task that was interrupted at the task's entry".
 
-```
- The task's kernel stack                             top (= tss.esp0)
- ┌──────────── ... ──────┬──────────────────────────────┐
- │    (grows downward)   │ pt_regs                      │
- └──────────── ... ──────┴──────────────────────────────┘
-                         ^ frame
-   es, ds   = 0x23       (user data)
-   eip      = task entry
-   cs       = 0x1B       (user code, RPL 3 → iret drops to Ring 3)
-   eflags   = 0x202      (IF = 1: accept interrupts from the moment it enters Ring 3)
-   esp, ss  = top of the user stack, 0x23
-```
+![The first frame of a new task](../images/en/first-frame.svg)
 
 The frame is placed at the top of the kernel stack. This way, when the task is interrupted in Ring 3,
 the CPU and SAVE_ALL build the next frame in exactly the same position.
@@ -364,19 +274,7 @@ If it does not switch, it returns the received `frame` as is; if it switches, it
 Putting that into ESP and then executing RESTORE_ALL + iret restores the other task's registers,
 and that task starts running from where it last stopped.
 
-```
- Task A's kernel stack                Task B's kernel stack
- ┌──────────────┐                     ┌──────────────┐
- │ A's pt_regs  │ ◀─ current ESP      │ B's pt_regs  │ ◀─ tsk[B].kern_esp
- └──────────────┘                     └──────────────┘
-        │ switch_task:
-        │   tsk[A].kern_esp = ESP      (remember where A continues)
-        │   B = schedule(cpu)
-        │   tss.esp0 = top of B's kernel stack
-        │   return tsk[B].kern_esp
-        ▼
- movl %eax, %esp → RESTORE_ALL → iret   B starts running
-```
+![Switching from task A to task B](../images/en/context-switch.svg)
 
 - A's frame stays on A's kernel stack. When A is eventually chosen,
   it resumes from `tsk[A].kern_esp` by the same procedure
@@ -433,15 +331,7 @@ enables interrupts by loading an EFLAGS with IF = 1.
 When a key is pressed, the keyboard controller raises IRQ 1. The entry point has the same shape as the timer's,
 proceeding `intr_irq1` (intr.s) → `c_intr_irq1()` (interrupt.c) → `key_intr()` (keyboard.c).
 
-```
- key ──▶ keyboard controller ──IRQ 1──▶ PIC ──vector 0x81──▶ CPU 0
-   intr_irq1:  SAVE_ALL → c_intr_irq1()
-                            key_intr():  read the scan code with inb(0x60)
-                                         convert it to a character
-                                         sys_ipsnd_dtq(key_dtq_id, character)
-                            send EOI to the PIC
-               intr_return → switch_task → RESTORE_ALL → iret
-```
+![From key input to the data queue](../images/en/keyboard-flow.svg)
 
 The interrupt handler only sends the character to a data queue; it does not display it on the screen.
 What displays it is the keyboard task (Task 4), which waits for characters with `rcv_dtq`

@@ -25,17 +25,7 @@ CPU が実際にタスクを切り替える仕組み (スタックの差し替�
 
 ## 2. タスクの状態
 
-```
-              act_tsk / cre_tsk(TA_ACT)        schedule()
-  TTS_DMT ──────────────────────────▶ TTS_RDY ───────────▶ TTS_RUN
- (休止)        make_ready()            (実行可能) ◀─────────── (実行中)
-                                         ▲     別のタスクが選ばれた  │
-                                         │                         │ slp_tsk など
-                             wup_tsk など │                         │ make_wait()
-                             make_ready() │                         ▼
-                                         └──────────────────── TTS_WAI
-                                                                 (待ち)
-```
+![タスクの状態遷移](../images/jp/task-states.svg)
 
 | 状態 | 意味 |
 |------|------|
@@ -137,24 +127,11 @@ GDB では `print tsk[1]` で Task 1 の状態を、`print run_tskid` で各 CPU
 相手が待っていなければ、起床要求の回数 `wupcnt` を 1 増やしておく。
 次にその相手が `slp_tsk` を呼ぶと、`wupcnt` を 1 減らして、待たずにすぐ戻る。
 
-```
- Task 1                      Task 3 (まだ slp_tsk の前)
- wup_tsk(3)  ─────────────▶  wupcnt: 0 → 1
-                             ...
-                             slp_tsk(): wupcnt 1 → 0、待たずに戻る
-```
+![slp_tsk の前に届いた起床要求](../images/jp/wakeup-early.svg)
 
 デモの Task 1 と Task 3 は、この 2 つで交互に動く (`kernel/user.c`)。
 
-```
- Task 1                              Task 3
- cre_tsk(3), act_tsk(3) ───────────▶ slp_tsk()   最初の番を待つ
- ┌▶ 数えて表示
- │  wup_tsk(3) ─────────────────────▶ 起床
- │  slp_tsk()                         数えて表示
- │  起床 ◀─────────────────────────── wup_tsk(1)
- └──                                  slp_tsk()
-```
+![Task 1 と Task 3 の交代](../images/jp/sleep-wakeup.svg)
 
 ---
 
@@ -196,13 +173,7 @@ PIT の割り込みのたびに `c_intr_irq0()` が `sched_tick()` を呼び、�
 `release_wait()` は `proc_set_return()` (i386/proc.c) でそのフレームの EAX を書き換えてから
 `make_ready()` を呼ぶ。タスクが次に選ばれると、RESTORE_ALL がその値を EAX に戻す。
 
-```
- 待っているタスクのカーネルスタック
- ┌──────────────────────────┐
- │ pt_regs: ... eax ...      │ ◀─ tsk[id].kern_esp
- └────────────▲─────────────┘
-              │ proc_set_return(id, E_TMOUT) がここを書き換える
-```
+![保存フレームの EAX に戻り値を書く](../images/jp/return-value.svg)
 
 ---
 
@@ -216,9 +187,7 @@ PIT の割り込みのたびに `c_intr_irq0()` が `sched_tick()` を呼び、�
 | データキュー (`sys_dtq.c`) | 1 ワードのデータ | `cre_dtq`、`ipsnd_dtq` (割り込みハンドラ用)、`rcv_dtq` | dtq 2 でキー 1 文字ずつ (割り込み → Task 4) |
 | メッセージバッファ (`sys_mbf.c`) | 可変長のバイト列 (コピーする) | `cre_mbf`、`psnd_mbf`、`trcv_mbf` | mbf 1 で入力した 1 行 (Task 4 → Task 1) |
 
-```
- キー ─IRQ 1─▶ ipsnd_dtq ─▶ [dtq 2] ─rcv_dtq─▶ Task 4 ─psnd_mbf─▶ [mbf 1] ─trcv_mbf─▶ Task 1
-```
+![キーが Task 1 に届くまで](../images/jp/key-path.svg)
 
 ID はそれぞれ 1〜4 である (`MAX_SEMID` など)。デモが使うのは 1 と 2 だけで、残りは実験用に空けてある。
 データ領域は、生成時のパケットで `NULL` を渡すとカーネルの静的配列を使う
@@ -271,13 +240,7 @@ ID はそれぞれ 1〜4 である (`MAX_SEMID` など)。デモが使うのは 
 - データキュー: `dtqcnt` 個のワードのリング。`head` (いちばん古いデータ) と `count` (個数) で表す
 - メッセージバッファ: `mbfsz` バイトのリング。メッセージごとに「長さ (UINT の 4 バイト) + 本体」を書く
 
-```
- メッセージバッファ
- ┌────────┬───────┬────────┬─────┬──────────────┐
- │ 長さ 5 │ hello │ 長さ 2 │ hi  │   (空き)      │
- └────────┴───────┴────────┴─────┴──────────────┘
- ▲ head (いちばん古い)             ▲ head + used   (どちらも mbfsz で折り返す)
-```
+![メッセージバッファの形](../images/jp/mbf-ring.svg)
 
 リングが一杯のとき、`ipsnd_dtq` / `psnd_mbf` は送らずに `E_TMOUT` を返す (キーは捨てられる)。
 

@@ -10,21 +10,7 @@ CPU が割り込み・例外・システムコールを受けてから C の関�
 
 タイマー割り込みを例にすると、次の順で処理が進む。
 
-```
- PIT (タイマー) ──IRQ 0──▶ PIC ──ベクタ 0x80──▶ CPU
-                                               │ IDT[0x80] を引く
-                                               ▼
-                                   intr_irq0 (intr.s)
-                                     SAVE_ALL      レジスタをスタックに積む
-                                     call c_intr_irq0   ── interrupt.c
-                                                          timer_ticks++
-                                                          sched_tick()  時間待ちを数える
-                                                          PIC に EOI を送る
-                                   intr_return
-                                     call switch_task   ── 必要ならタスクを切り替える (§11)
-                                     RESTORE_ALL   レジスタを戻す
-                                     iret          割り込まれた場所へ戻る
-```
+![タイマー割り込みの流れ](../images/jp/interrupt-flow.svg)
 
 ---
 
@@ -52,14 +38,7 @@ IRQ のベクタは PIC の初期化 (§4) で決める。0〜31 は CPU の例�
 IDT (Interrupt Descriptor Table) は「ベクタ番号 → 処理を始めるアドレス」の表である。
 `idt_init()` が 256 個のエントリ (ゲート) を埋め、`lidt` 命令で CPU に場所を教える。
 
-```
- ゲート (8 バイト)
- ┌──────────────┬──────────┬──────┬──────┬───────────────┐
- │ offset[15:0] │ selector │  0   │ type │ offset[31:16] │
- └──────────────┴──────────┴──────┴──────┴───────────────┘
-   受け口のアドレス  0x08       type 0x8E = 存在 | DPL 0 | 32 ビット割り込みゲート
-   (下位 16 ビット) (カーネルコード)  type 0xEE = 同じで DPL 3 (システムコールだけ)
-```
+![IDT のゲート](../images/jp/idt-gate.svg)
 
 ゲートの DPL は、`int` 命令でそのベクタを呼べる最も低い特権レベルを表す。
 Ring 3 のタスクが `int $0x99` を実行できるように、システムコールのゲートだけを DPL 3 にしている。
@@ -78,14 +57,7 @@ Ring 3 のタスクが `int $0x99` を実行できるように、システムコ
 PIC (Programmable Interrupt Controller) は、デバイスの IRQ 線を CPU のベクタに変換する。
 PC/AT には 2 個あり、スレーブの出力がマスタの IRQ 2 に入っている。
 
-```
- IRQ 0 (PIT)      ─┐
- IRQ 1 (キーボード) ─┤
-   ...            ─┼─▶ マスタ (ポート 0x20 / 0x21) ──▶ CPU
- IRQ 2 ◀──────────┘         ▲
-                            │
- IRQ 8〜15        ───▶ スレーブ (ポート 0xA0 / 0xA1)
-```
+![マスタとスレーブの PIC](../images/jp/pic.svg)
 
 ### 4.1 初期化
 
@@ -137,18 +109,7 @@ GDB で `print timer_ticks` とすると、起動からのティック数がわ�
 CPU は、受け口へジャンプする前に、割り込まれた処理に戻るための情報をスタックに積む。
 何を積むかは、割り込まれたときの特権レベルによって変わる。
 
-```
- Ring 3 から来たとき                 Ring 0 から来たとき
- (スタックを切り替える)               (同じスタックのまま)
-
- ┌──────────┐ 高いアドレス          ┌──────────┐
- │    SS    │                     │  EFLAGS  │
- │   ESP    │                     │    CS    │
- │  EFLAGS  │                     │   EIP    │ ← ESP
- │    CS    │                     └──────────┘
- │   EIP    │ ← ESP
- └──────────┘
-```
+![CPU が積むもの](../images/jp/cpu-push.svg)
 
 Ring 3 から来たときは、CPU が TSS に書かれたカーネルスタックに切り替え、
 元のスタック (SS / ESP) もそこに積む。一部の例外 (#GP、#PF など) は、
@@ -159,22 +120,7 @@ Ring 3 から来たときは、CPU が TSS に書かれたカーネルスタッ�
 IRQ の受け口は、最初に `SAVE_ALL` マクロで汎用レジスタと DS / ES を積む。
 CPU が積んだ部分と合わせて、`struct pt_regs` (interrupt.h) の形になる。
 
-```
- ESP+0x00  ES     ┐
- ESP+0x04  DS     │
- ESP+0x08  EDI    │
- ESP+0x0C  ESI    │ SAVE_ALL が積む
- ESP+0x10  EBP    │
- ESP+0x14  EBX    │
- ESP+0x18  EDX    │
- ESP+0x1C  ECX    │
- ESP+0x20  EAX    ┘
- ESP+0x24  EIP    ┐
- ESP+0x28  CS     │ CPU が積む
- ESP+0x2C  EFLAGS ┘
- ESP+0x30  ESP    ┐ Ring 3 から来たときだけ
- ESP+0x34  SS     ┘
-```
+![SAVE_ALL が作るフレーム](../images/jp/pt-regs.svg)
 
 そのあと DS / ES にカーネルのデータセレクタ (0x10) を入れる。割り込まれた処理が
 ユーザーのセレクタで動いていた場合でも、C のコードがカーネルのデータを扱えるようにするためである。
@@ -229,15 +175,7 @@ error=4 (100b) は「Ring 3 からの読み出しで、ページが存在しな�
 切り替えてからフレームを積む。ユーザーのスタックは信用できないからである。
 切り替え先は TSS (Task State Segment) に書いておく。
 
-```
- Ring 3 で割り込み発生
-   │  CPU が Task Register の指す TSS を読む
-   ▼
- SS = tss.ss0 (0x10)、ESP = tss.esp0   ← ここからカーネルスタック
-   │
-   ▼
- SS, ESP, EFLAGS, CS, EIP を積んで受け口へ
-```
+![TSS からカーネルスタックを得る流れ](../images/jp/tss.svg)
 
 - TSS は本来、ハードウェアによるタスク切り替えのための構造体 (104 バイト) である。
   このカーネルはその機能を使わず、CPU が読む `esp0` と `ss0` だけを設定する
@@ -268,24 +206,7 @@ CPU は TSS を GDT のディスクリプタ経由で参照する。`tss_init(cp
 
 ### 9.1 流れ
 
-```
- Ring 3: print_at(4, 0, "...", 0x07)                          lib/lib.c
-           │  call_kernel(): EAX = 機能コード, EBX〜EDI = 引数
-           │  int $0x99
-           ▼
- Ring 0: intr_syscall                                          intr.s
-           │  SAVE_ALL        (ユーザーの EAX〜EDI が pt_regs に入る)
-           │  push ESP        (= struct pt_regs * を引数にする)
-           ▼
-         c_intr_syscall(regs)                                 interrupt.c
-           │  regs->eax = syscall_dispatch(regs->eax, regs->ebx, ...)
-           ▼
-         syscall_dispatch(fncd, a1..a5)                        kernel/syscall.c
-           │  switch (fncd) で各サービスの関数を呼ぶ
-           ▼
-         intr_return: RESTORE_ALL  (regs->eax がユーザーの EAX に戻る)
-                      iret         (Ring 3 へ)
-```
+![システムコールの流れ](../images/jp/syscall-flow.svg)
 
 ### 9.2 レジスタの約束
 
@@ -321,18 +242,7 @@ Ring 3 のセレクタが入ったフレームから `iret` することであ�
 共通の戻り道の後半 `intr_resume` (RESTORE_ALL + iret) へジャンプする。
 CPU から見ると、「タスクの入口で割り込まれていたタスクに戻る」のと区別がつかない。
 
-```
- タスクのカーネルスタック                          一番上 (= tss.esp0)
- ┌──────────── ... ──────┬──────────────────────────────┐
- │    (下へ伸びる)         │ pt_regs                      │
- └──────────── ... ──────┴──────────────────────────────┘
-                         ^ frame
-   es, ds   = 0x23       (ユーザーデータ)
-   eip      = タスクの入口
-   cs       = 0x1B       (ユーザーコード、RPL 3 → iret で Ring 3 に下りる)
-   eflags   = 0x202      (IF = 1: Ring 3 に入った瞬間から割り込みを受け付ける)
-   esp, ss  = ユーザースタックの一番上, 0x23
-```
+![新しいタスクの最初のフレーム](../images/jp/first-frame.svg)
 
 フレームはカーネルスタックの一番上に置く。こうすると、タスクが Ring 3 で割り込まれたとき、
 CPU と SAVE_ALL はまったく同じ位置に次のフレームを作る。
@@ -364,19 +274,7 @@ CPU と SAVE_ALL はまったく同じ位置に次のフレームを作る。
 それを ESP に入れてから RESTORE_ALL + iret を実行すると、別のタスクのレジスタが戻り、
 そのタスクが前回止まった場所から動き出す。
 
-```
- タスク A のカーネルスタック              タスク B のカーネルスタック
- ┌──────────────┐                     ┌──────────────┐
- │ A の pt_regs │ ◀─ いまの ESP         │ B の pt_regs │ ◀─ tsk[B].kern_esp
- └──────────────┘                     └──────────────┘
-        │ switch_task:
-        │   tsk[A].kern_esp = ESP      (A の続きの場所を覚える)
-        │   B = schedule(cpu)
-        │   tss.esp0 = B のカーネルスタックの一番上
-        │   return tsk[B].kern_esp
-        ▼
- movl %eax, %esp → RESTORE_ALL → iret   B が動き出す
-```
+![タスク A からタスク B への切り替え](../images/jp/context-switch.svg)
 
 - A のフレームは A のカーネルスタックに残ったままになる。いつか A が選ばれたら、
   同じ手順で `tsk[A].kern_esp` から再開する
@@ -433,15 +331,7 @@ IF = 1 の EFLAGS を読み込むことで割り込みが有効になる。
 キーを押すと、キーボードコントローラが IRQ 1 を上げる。受け口はタイマーと同じ形で、
 `intr_irq1` (intr.s) → `c_intr_irq1()` (interrupt.c) → `key_intr()` (keyboard.c) と進む。
 
-```
- キー ──▶ キーボードコントローラ ──IRQ 1──▶ PIC ──ベクタ 0x81──▶ CPU 0
-   intr_irq1:  SAVE_ALL → c_intr_irq1()
-                            key_intr():  inb(0x60) でスキャンコードを読む
-                                         文字に変換する
-                                         sys_ipsnd_dtq(key_dtq_id, 文字)
-                            PIC に EOI を送る
-               intr_return → switch_task → RESTORE_ALL → iret
-```
+![キー入力からデータキューまで](../images/jp/keyboard-flow.svg)
 
 割り込みハンドラは文字をデータキューに送るだけで、画面への表示はしない。
 表示するのはキーボードタスク (Task 4) で、`rcv_dtq` で文字を待っている
