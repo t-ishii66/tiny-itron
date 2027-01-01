@@ -36,6 +36,7 @@ _site/
 # Review notes / scratch — local-only
 PROBLEMS.md
 *PROBLEMS*.md
+PLAN.md
 
 # Secrets — never commit (placeholders allowed)
 .env
