@@ -22,6 +22,9 @@ gdb i386/_kernel
 - `./run.sh -G` は QEMU に `-s -S` を渡す。`-s` は TCP ポート 1234 で GDB を待ち、`-S` は CPU を止めたまま起動する
 - `i386/_kernel` は、リンクしたままの ELF ファイルである。`-g` 付きでビルドしているので、
   関数名・変数名・行番号が入っている ([boot.md §2](boot.md#2-ビルド))
+- Docker のコンテナの中でビルドした場合、デバッグ情報に入っているソースのディレクトリ
+  (例: `/src/i386`) はホストにない。プロジェクトのトップで `(gdb) directory i386 kernel lib` を実行すると、
+  GDB はそこからソースを探す
 - x86_64 の Linux では `gdb` で、macOS では `i386-elf-gdb` などのクロス GDB で接続する。
   `set architecture i386` は、64 ビット用の GDB に 32 ビットのコードだと伝えるために必要になる
 

@@ -1,7 +1,7 @@
 ---
 title: "tiny-itron"
-description: "Micro ITRON 4.0 仕様ベースの i386 (x86/IA-32) 向け独自実装のベアメタル RTOS カーネル。SMP、プリエンプティブマルチタスク、コンテキストスイッチ、割り込みを QEMU 上で動かす。"
-keywords: "tiny-itron, μITRON, ITRON, RTOS, リアルタイムOS, ベアメタル, ベアメタルカーネル, カーネル, OSカーネル, i386, x86, IA-32, SMP, マルチタスク, プリエンプティブ, コンテキストスイッチ, 割り込み, syscall, システムコール, QEMU, GDT, IDT, TSS, APIC, ページング, スケジューラ, セマフォ, イベントフラグ, 独自実装, 自作OS, 自作カーネル, OS入門, OS内部, オープンソース, チュートリアル, ドキュメント"
+description: "Micro ITRON 4.0 仕様ベースの i386 (x86/IA-32) 向け独自実装のベアメタル RTOS カーネル。SMP、マルチタスク、コンテキストスイッチ、割り込み、ページングを約 1,900 行で QEMU 上で動かす。"
+keywords: "tiny-itron, μITRON, ITRON, RTOS, リアルタイムOS, ベアメタル, ベアメタルカーネル, カーネル, OSカーネル, i386, x86, IA-32, SMP, マルチタスク, コンテキストスイッチ, 割り込み, syscall, システムコール, QEMU, GDT, IDT, TSS, APIC, ページング, スケジューラ, セマフォ, データキュー, メッセージバッファ, 独自実装, 自作OS, 自作カーネル, OS入門, OS内部, オープンソース, チュートリアル, ドキュメント"
 lang: ja
 ---
 
@@ -13,7 +13,7 @@ lang: ja
 
 > 📖 ドキュメントは GitHub Pages 版のほうが読みやすく表示されます: **<https://t-ishii66.github.io/tiny-itron/README-jp.html>**
 
-[Micro ITRON 4.0 (μITRON)](https://www.ertl.jp/ITRON/SPEC/mitron4-e.html) 仕様をベースにした、i386 (x86/IA-32) 向けの独自実装のベアメタル RTOS (リアルタイム OS) カーネル。SMP (2 CPU) 対応、プリエンプティブマルチタスク、割り込みハンドリングとコンテキストスイッチを実装し、QEMU 上で動作する。
+[Micro ITRON 4.0 (μITRON)](https://www.ertl.jp/ITRON/SPEC/mitron4-e.html) 仕様をベースにした、i386 (x86/IA-32) 向けの独自実装のベアメタル RTOS (リアルタイム OS) カーネル。SMP (2 CPU)、マルチタスク、割り込み、コンテキストスイッチ、ページングを実装し、QEMU 上で動作する。
 2000年頃、趣味で作成したカーネルを github で公開できるようにいくつかの変更を実施。
 おもちゃの OS カーネルですが、QEMU 仮想環境ですぐ試していただけます。もしあなたが教科書的にカーネルの学習をしたいなら、このプロジェクトに出来ることはあまりありませんが、プログラミングを楽しみ、ブートセクタや GDT/IDT のセットアップ、タスクスケジューリングがハードウェアレベルでどう動くかを学びたい方にはお役に立てられるのではないかと考えています。
 ドキュメント作成に　AI を活用してます。概ね正しく生成されてると思いましたがチェックをすり抜けて
@@ -24,7 +24,7 @@ lang: ja
 
 <!-- SEO intro added by setup-github-pages; review and adjust -->
 
-「**実際の OS カーネルを最初から最後まで読んで動かしたい**」「**ブートセクタ** から **GDT/IDT/TSS のセットアップ**、**ページング**、**タスクスケジューリング** がどう繋がっているか **i386 (x86/IA-32)** で知りたい」「**SMP** や **コンテキストスイッチ** を小さくて本物の例で学びたい」── そんな人のための **独自の OS カーネル** です。扱うテーマは **Micro ITRON 4.0 (μITRON)** スタイルの **syscall (システムコール)**、**プリエンプティブマルチタスク**、**PIC / APIC** を用いた **割り込みハンドリング**、**セマフォ** や **イベントフラグ**、**VGA テキストモード**、**QEMU** 上での **GDB デバッグ** など。
+「**実際の OS カーネルを最初から最後まで読んで動かしたい**」「**ブートセクタ** から **GDT/IDT/TSS のセットアップ**、**ページング**、**タスクスケジューリング** がどう繋がっているか **i386 (x86/IA-32)** で知りたい」「**SMP** や **コンテキストスイッチ** を小さくて本物の例で学びたい」── そんな人のための **独自の OS カーネル** です。扱うテーマは **Micro ITRON 4.0 (μITRON)** スタイルの **syscall (システムコール)**、**マルチタスク**、**PIC / APIC** を用いた **割り込みハンドリング**、**セマフォ**・**データキュー**・**メッセージバッファ**、**VGA テキストモード**、**QEMU** 上での **GDB デバッグ** など。
 
 <!-- /SEO intro -->
 
@@ -33,13 +33,12 @@ lang: ja
 OS の仕組みは、ほとんどの人が教科書で学ぶ。
 このプロジェクトは、**実際のカーネルコードを遊びながら動かして学ぶ** ためにある。
 
-tiny-itron は Micro ITRON 4.0 のタスク・セマフォ・イベントフラグといった API スタイルを
-借りているが、仕様を忠実に・完全に実装することは目指していない。
-多くの ITRON syscall はスタブのままであり、内部アーキテクチャも
-簡潔さを優先して仕様から自由に逸脱している。　
-これはおもちゃのカーネルである——そして、それこそが利点である。
+tiny-itron は Micro ITRON 4.0 のタスク・セマフォ・データキューといった API を借りているが、
+仕様を忠実に・完全に実装することは目指していない。
+デモが使うサービスコールだけを、名前・引数・機能コード・エラーコードを仕様に合わせて実装し、
+ほとんど起きないエラーの検出は省いている。これはおもちゃのカーネルである——そして、それこそが利点である。
 
-小さいこと (C とアセンブリ合わせて約 8,000 行) は、システム全体を頭の中に
+小さいこと (C とアセンブリ合わせて約 1,900 行、27 ファイル) は、システム全体を頭の中に
 収められることを意味する。ハードウェアを隠す抽象化レイヤは存在しない。
 syscall をユーザ空間からカーネルまでたどれば、すべての命令が見える。
 スケジューラに `printk` を 1 行足してリブートすれば、数秒で結果がわかる。
@@ -53,10 +52,10 @@ syscall をユーザ空間からカーネルまでたどれば、すべての命
   動き出すまで。すべてのステップがソースコードに存在し、ドキュメント化されている。
 
 - **ベアメタル上のマルチタスキング** —— `SAVE_ALL`/`RESTORE_ALL` マクロが
-  per-task カーネルスタック上に 9 個のレジスタを保存・復元してタスクを切り替える仕組み、
-  `intr_leave` が ESP を差し替えるだけでコンテキストスイッチする方法、
-  2 つの CPU がスピンロックで協調する方法、
-  キーボード割り込みが実行中のタスクをプリエンプトする仕組み。
+  タスクごとのカーネルスタックにレジスタを保存・復元する仕組み、
+  `switch_task()` が返したフレームを ESP に入れるだけでタスクが切り替わる方法、
+  2 つの CPU が 1 つのカーネルロックで協調する方法、
+  キーボード割り込みが別の CPU のタスクを起こす仕組み。
   これらすべてを GDB でリアルタイムに観察できる。
 
 目標はプロダクション品質ではない。目標は、すべての定数に理由があり、
@@ -69,20 +68,20 @@ syscall をユーザ空間からカーネルまでたどれば、すべての命
 カーネルを実行すると、QEMU に VGA テキストモードの画面が表示される:
 
 ```
-  TinyITRON/386 SMP (2 CPU)                            [Ctrl+C to quit]
+  TinyITRON/386 SMP (2 CPU)                             [Ctrl+C to quit]
   ============================================================================
 
-    Timer         tick =         12345
+    Timer     tick =        398
 
-  [CPU0] Task1 |  #       142     mbf: hello world
+  [CPU0] Task1 |  #      16    mbf: hello world
 
-  [CPU0] Task3 /  #        71     [LOCK]---+
-                                            \
-                                             +---> Shared (sem 1)    #       38
+  [CPU0] Task3 |  #      16   [LOCK]---+
+                                        \
+                                         +---> Shared (sem 1)    #       21
 
-  [CPU1] Task2 -  #       284     [BUSY]---+
+  [CPU1] Task2 -  #      66   [BUSY]---+
 
-  [CPU1] Task4    > hello world_
+  [CPU1] Task4 \  > hello world_
 
 
                       .---------.             .---------.
@@ -90,21 +89,46 @@ syscall をユーザ空間からカーネルまでたどれば、すべての命
                       | Task1,3 |---[ BKL ]---| Task2,4 |
                       |  Idle5  |             |  Idle6  |
                       '---------'             '---------'
-                           \                     /
-                            '--- Shared Memory --'
+                            \                     /
+                             '--- Shared Memory ---'
 
   Copyright (c) 2000-2026 t-ishii66. All rights reserved.
 ```
 
 - **Task 1** と **Task 3** が CPU 0 上で `wup_tsk`/`slp_tsk` により交互に実行
-- **Task 2** は CPU 1 上で継続的に実行
 - **Task 3** (CPU 0) と **Task 2** (CPU 1) がバイナリセマフォで共有カウンタを
   競合アクセス —— LOCK/BUSY の状態がリアルタイムに表示される
-- **Task 4** は最高優先度でキーボード入力をエコーし、Task 2 をプリエンプトする。
+- **Task 4** は CPU 1 で最高優先度でキーボード入力をエコーし、
   Enter でメッセージバッファ (MBF) 経由で Task 1 に行文字列を送信
 - **Timer tick** は CPU 0 上の PIT (IRQ0) で駆動
-- 画面下部に **SMP アーキテクチャ図**: 2 CPU 構成と BKL (Big Kernel Lock)、
-  共有メモリバスの関係を表示
+
+画面の読み方は [docs/jp/demo.md](docs/jp/demo.md) を参照。
+
+## v0.1.0: 同じ動作を 1/5 のコードで
+
+v0.1.0 は、v0.0.1 とまったく同じ画面・同じ動作のまま、コードを書き直した版である。
+画面は、v0.0.1 と並べて 80 × 25 のセルを 1 つずつ比べ、文字も色も一致することを確かめてある
+(時間で変わる数字を除く)。
+
+| | v0.0.1 | v0.1.0 |
+|---|---:|---:|
+| ソースファイル (.c / .h / .s) | 110 | 27 |
+| コード行数 (コメント・空行を除く) | 9,630 | 1,874 |
+| ドキュメント (docs/jp + README-jp、行数) | 16 本、10,547 (+ refs/ 62 本、20,687) | 7 本、2,157 |
+
+コード行数は `tools/loc.py` で数えた値である (`tools/loc.py v0.0.1` で旧版も数えられる)。
+
+短くするために使ったのは、技巧ではなく「削る」ことである。
+
+- デモが使わない ITRON の機能 (イベントフラグ、メールボックス、ミューテックス、メモリプールなど) を実装しない。
+  どれも、残したセマフォ・データキュー・メッセージバッファと同じ「待ち行列と起床」の変形である
+- ほとんど起きないエラーの検出 (ID の範囲、オブジェクトの有無など) をしない
+- レディキューも待ち行列も、連結リストを使わずに 16 個のタスクの表を走査する
+- 割り込みの入れ子を数えない (すべてのゲートを割り込みゲートにしたので、入れ子は起こらない)
+- GDT の生成や ELF の変換を C のツールで行わず、`start.s` への直書きと `objcopy` で済ませる
+- 使わないデバイス (フロッピーディスクコントローラ) を入れない
+
+v0.0.1 のコードはタグ `v0.0.1` で読める。
 
 ## 環境構築
 
@@ -121,7 +145,8 @@ sudo apt install qemu-system-x86
 sudo apt install gdb
 ```
 
-詳しくは [docs/jp/boot.md](docs/jp/boot.md) を参照。
+macOS などでは、上のパッケージを入れた Ubuntu 24.04 (amd64) の Docker コンテナの中でビルドできる。
+詳しくは [docs/jp/boot.md](docs/jp/boot.md#2-ビルド) を参照。
 
 ## ビルドと実行
 
@@ -132,6 +157,7 @@ make
 # QEMU で実行 (2 CPU)
 ./run.sh          # curses モード (ターミナル上に VGA テキスト表示、Ctrl+C で終了)
 ./run.sh -g       # GTK ウィンドウモード (Ctrl+Alt+G でグラブ解除)
+./run.sh -d       # 割り込みログを qemu.log に記録
 ./run.sh -G       # GDB モード (ポート 1234 で接続待ち)
 
 # クリーンビルド
@@ -145,179 +171,140 @@ make clean && make
 ./run.sh -G
 
 # ターミナル 2
-gdb i386/_kernel_dbg
+gdb i386/_kernel
 (gdb) set architecture i386
-(gdb) directory i386 kernel lib
 (gdb) target remote :1234
-(gdb) break first_task
+(gdb) hbreak first_task       # 読み込み前なので break ではなく hbreak
 (gdb) continue
 (gdb) info threads            # 両方の CPU が見える
-(gdb) p task_count[1]         # Task 1 の実行回数
-(gdb) p shared_count          # セマフォで保護された共有カウンタ
+(gdb) print tsk[1]            # Task 1 の TCB
+(gdb) print shared_count      # セマフォで保護された共有カウンタ
 ```
 
 詳しくは [docs/jp/debug.md](docs/jp/debug.md) を参照。
 
 ## アーキテクチャ
 
-### ハードウェア初期化の流れ
-
-カーネルは起動時に以下のハードウェア機能を順に初期化する:
+### 起動の流れ
 
 ```
 BIOS
-  ↓  INT 13h でフロッピーからカーネルをロード
+  ↓  セクタ 0 を 0x7C00 に読み込む
 ブートセクタ (boot.s)
-  ↓  リアルモード → プロテクトモード遷移
-GDT / IDT / TSS (start.s, interrupt.c, tss.c)
-  ↓  セグメント、割り込みゲート、タスク状態セグメント
-PIC i8259 (interrupt.c)
-  ↓  IRQ ルーティング: 外部 IRQ はすべて CPU 0 に配送
-Local APIC (smp.c)
-  ↓  CPU 識別 (APIC ID)、per-CPU タイマー、EOI
-ページング (page.c)
-  ↓  恒等写像、User/Supervisor アクセス制御
-カーネル起動 → 最初のユーザタスク (Ring 3)
+  ↓  カーネルを 0x3000 に読み込む
+start.s
+  ↓  A20、GDT、プロテクトモード
+main() (CPU 0)
+  ↓  ページング、IDT、TSS、PIC、PIT、Local APIC、Task 1 の生成
+  ↓  INIT / STARTUP で CPU 1 を起こす ──▶ CPU 1: start.s → ap_main()
+  ↓                                              ページング、IDT、TSS、Task 2 の生成
+最初のタスクへ (RESTORE_ALL + iret で Ring 3 へ)
 ```
 
 ### 特権モデル
 
-| Ring | CS     | DS     | SS     | 役割             |
-|------|--------|--------|--------|------------------|
-| 0    | 0x20   | 0x28   | 0x30   | カーネル         |
-| 3    | 0x5B   | 0x63   | 0x6B   | ユーザタスク     |
+| Ring | CS | DS / SS | 役割 |
+|------|------|------|------|
+| 0 | 0x08 | 0x10 | カーネル |
+| 3 | 0x1B | 0x23 | ユーザタスク |
 
-### SMP 設計
+ユーザタスクは、ページングで開けたユーザページ (自分のコードとスタック) にしか触れない。
+カーネルのデータに触れると #PF になる。
 
-- **2 CPU**: BSP (CPU 0) + AP (CPU 1)、Local APIC ID で識別
-- **AP 起動**: INIT IPI + SIPI シーケンス、AP がプロテクトモードに再突入
-- **タイマー**: PIT (IRQ0、CPU 0 のみ) + Local APIC タイマー (両 CPU)
-- **スピンロック**: `xchgl` ベース (Ring 3 から使用可能、`cli`/`sti` 不要)
-- **CPU アフィニティ**: 各タスクは CPU に固定、スケジューラがアフィニティでフィルタ
-- **I/O APIC なし**: 意図的な簡略化。PIC がすべての外部 IRQ を処理
-
-### syscall パス
+### syscall とコンテキストスイッチ
 
 ```
-ユーザタスク        Ring 3              Ring 0
-──────────          ──────              ──────
+ユーザタスク (Ring 3)                カーネル (Ring 0)
 slp_tsk()
-  -> syscall(0x11)
-    -> int $0x99  ----[gate]---->  intr_syscall
-                                    -> SAVE_ALL (9 regs → per-task kernel stack)
-                                    -> intr_enter (k_nest++)
-                                    -> c_intr_syscall(pt_regs*)
-                                      -> itron_syscall
-                                        -> syscall_entry[0x11] = sys_slp_tsk
-                                    -> regs->eax = 戻り値
-                                    -> intr_leave (k_nest--, タスクスイッチ判定)
-                                    -> RESTORE_ALL (9 regs pop)
-                                    -> iret  ----[gate]----> ユーザに復帰
-```
-
-詳しくは [docs/jp/interrupt.md](docs/jp/interrupt.md#9-システムコール) を参照。
-
-### コンテキストスイッチ
-
-```
-SAVE_ALL:    全割り込み/syscall の先頭で実行
-             EAX,ECX,EDX,EBX,EBP,ESI,EDI,DS,ES を per-task カーネルスタックに push
-
-intr_leave:  最外の割り込みから戻るときのみ実行 (k_nest == 0)
-             current_proc[cpu]->kern_esp = ESP   (現タスクの ESP を保存)
-             sched_next_tsk_check(cpu)           (タスクスイッチ判定)
-             ESP = current_proc[cpu]->kern_esp   (新タスクの ESP をロード)
-             tss_update_esp0()                   (TSS.esp0 を新タスクに更新)
-
-RESTORE_ALL: ES,DS,EDI,ESI,EBP,EBX,EDX,ECX,EAX を pop
-             → 新タスクのカーネルスタックから復元されるため、タスクが切り替わる
-
-iret:        CS:EIP, SS:ESP, EFLAGS をアトミックに復元 → 新タスクが Ring 3 で実行開始
+  → call_kernel(TFN_SLP_TSK)
+    → int $0x99  ──[ゲート]──▶  intr_syscall
+                                  SAVE_ALL          レジスタをタスクのカーネルスタックへ
+                                  kernel_lock()
+                                  c_intr_syscall()  → syscall_dispatch() → sys_slp_tsk()
+                                intr_return
+                                  switch_task()     → 必要なら schedule() で別のタスクを選び、
+                                                      そのタスクのフレームを返す
+                                  ESP = 返ったフレーム
+                                  kernel_unlock()
+                                  RESTORE_ALL
+                                  iret  ──────────▶  (別のタスクが) Ring 3 で再開
 ```
 
 詳しくは [docs/jp/interrupt.md](docs/jp/interrupt.md#11-コンテキストスイッチ) を参照。
 
+### SMP
+
+- **2 CPU**: BSP (CPU 0) + AP (CPU 1)、Local APIC ID で識別
+- **外部 IRQ**: PIC (i8259) 経由で CPU 0 のみ。I/O APIC は使わない
+- **APIC タイマー**: 両 CPU で約 8.4 ms ごと。もう一方の CPU が起こしたタスクに気づくため
+- **カーネルロック**: `xchgl` のスピンロック 1 つ。カーネルに入った直後に取り、出る直前に放す
+- **CPU アフィニティ**: タスクは、それを生成した CPU で動く
+
+詳しくは [docs/jp/smp.md](docs/jp/smp.md) を参照。
+
 ## ソース構成
 
 ```
-i386/           アーキテクチャ依存コード
-  boot/           ブートセクタ (boot.s) とローダテーブル
-  start.s         リアルモード → プロテクトモード遷移
-  main.c          カーネルエントリポイント、初期化シーケンス
-  intr.s          SAVE_ALL/RESTORE_ALL、全割り込み/例外/syscall エントリ
-  klib.s          start_first/second_task、I/O ポートヘルパ、スピンロック
-  proc.c          タスク proc_t 管理、偽 pt_regs フレーム構築、CPU アフィニティ
-  interrupt.c     IDT セットアップ、IRQ/例外/syscall ハンドラ登録
-  page.c          ページディレクトリ/テーブル設定 (恒等写像、U/S アクセス制御)
-  smp.c           AP 起動 (INIT/SIPI)、Local APIC タイマー
-  syscall.c       c_intr_syscall (pt_regs* から引数読み出し、戻り値書き戻し)
-  video.c         VGA テキストモードドライバ (0xB8000)
-  keyboard.c      PS/2 キーボードドライバ、IRQ1
-  timer.c         PIT (8254) 初期化
-  tss.c           TSS 初期化、動的 esp0 更新
+i386/             アーキテクチャ依存コード
+  boot/boot.s       ブートセクタ
+  start.s           リアルモード → プロテクトモード、GDT、両 CPU の入口
+  kernel.ld         リンカスクリプト (カーネルとユーザのセクションを分ける)
+  main.c            main() (CPU 0)、ap_main() (CPU 1)
+  intr.s            SAVE_ALL / RESTORE_ALL、割り込み・syscall の入口、共通の出口
+  interrupt.c       IDT、TSS、PIC、PIT、C の割り込みハンドラ
+  proc.c            タスクのスタックと最初のフレーム、switch_task()
+  smp.c             Local APIC、CPU 1 の起動、APIC タイマー、カーネルロック
+  page.c            ページング (恒等マッピング、ユーザページの保護)
+  keyboard.c        キーボード (スキャンコード → 文字 → データキュー)
+  video.c           VGA テキスト画面
+  x86.h             セレクタ、inb / outb
 
-kernel/         アーキテクチャ非依存 ITRON カーネル
-  syscall.c       itron_syscall ディスパッチャ
-  syscallP.h      syscall_entry[] ディスパッチテーブル
-  sys_tsk.c       タスク管理 (cre/act/slp/wup/ter_tsk, ...)
-  sys_sem.c       セマフォ (cre/sig/wai/pol_sem)
-  sys_flg.c       イベントフラグ
-  sys_dtq.c       データキュー (リングバッファ)
-  sys_mbf.c       メッセージバッファ
-  sys_mbx.c       メールボックス
-  sys_exd.c       拡張 syscall (VGA、キーボード、スタック確保)
-  sched.c         優先度ベーススケジューラ、レディキュー、タイムアウトキュー
-  pool.c          メモリプール (スタック / ユーザメモリ / カーネルメモリ)
-  user.c          デモ用ユーザタスク (first_task, second_task, usr_main, kbd_task)
+kernel/           ITRON カーネル
+  kernel.h          TCB (T_TSK) と内部関数
+  sched.c           タスクの状態、スケジューラ、待ち行列、タイムアウト
+  sys_tsk.c         cre_tsk, act_tsk, slp_tsk, wup_tsk, dly_tsk
+  sys_sem.c         cre_sem, sig_sem, wai_sem, pol_sem
+  sys_dtq.c         cre_dtq, ipsnd_dtq, rcv_dtq
+  sys_mbf.c         cre_mbf, psnd_mbf, trcv_mbf
+  syscall.c         機能コード → サービス、拡張サービス
+  user.c            デモのタスク (Ring 3 で動く)
 
-lib/            ユーザ空間ライブラリ (.user_text にリンク)
-  lib_tsk.c       タスク管理ラッパー (cre_tsk, slp_tsk, ...)
-  lib_sem.c       セマフォ/フラグ/DTQ/メールボックスラッパー
-  lib_mbf.c       メッセージバッファラッパー
-  lib_exd.c       拡張 syscall ラッパー (print_at, set_key_task, ...)
-
-include/        共有ヘッダ
-  itron.h         ITRON 型定義、エラーコード、TFN_* 関数コード
-  config.h        カーネル制限 (MAX_TSKID=16, TMAX_TPRI=16, ...)
-  exd.h           非 ITRON 拡張 API プロトタイプ
-
-docs/
-  ja/             ドキュメント (日本語)
-  en/             ドキュメント (英語、準備中)
+lib/lib.c         ユーザ側のサービスコール (int $0x99 を呼ぶ)
+include/itron.h   ITRON の型、定数、パケット、機能コード
+include/exd.h     拡張サービス (画面出力など)
+tools/loc.py      行数の集計
 ```
 
 ## ドキュメント
 
-すべて日本語 (`docs/jp/`)。`docs/jp/refs/` にはファイルごとの詳細リファレンスもある。
+日本語が原本 (`docs/jp/`)、英語は翻訳 (`docs/en/`)。
 
 | ドキュメント | 内容 |
 |---|---|
-| [system-overview.md](docs/jp/system-overview.md) | アーキテクチャ概要 — 全体像を最初に読む |
-| [i386-architecture.md](docs/jp/i386-architecture.md) | GDT、IDT、TSS、PIC、ページング — i386 ハードウェア基礎 |
-| [boot.md](docs/jp/boot.md) | ブートセクタ、プロテクトモードへの移行、ビルドとリンカスクリプト |
-| [kernel.md](docs/jp/kernel.md) | タスクの状態、TCB、スケジューラ、slp_tsk / wup_tsk |
-| [interrupt.md](docs/jp/interrupt.md) | IDT、PIC、PIT、TSS、システムコール (ユーザ → カーネル → 復帰) |
-| [smp.md](docs/jp/smp.md) | AP の起動、Local APIC、APIC タイマー、カーネルロック |
-| [itron-guide.md](docs/jp/itron-guide.md) | ITRON API 入門 |
+| [boot.md](docs/jp/boot.md) | ビルド、ブートセクタ、プロテクトモードへの移行、メモリマップ、ページング |
+| [interrupt.md](docs/jp/interrupt.md) | IDT、PIC、PIT、例外、TSS、システムコール、コンテキストスイッチ、キーボード |
+| [kernel.md](docs/jp/kernel.md) | タスクの状態、TCB、スケジューラ、タイムアウト、セマフォ・データキュー・メッセージバッファ |
+| [smp.md](docs/jp/smp.md) | CPU 1 の起動、Local APIC、APIC タイマー、カーネルロック |
 | [demo.md](docs/jp/demo.md) | デモの画面、タスク構成、VGA 出力と拡張サービス |
 | [debug.md](docs/jp/debug.md) | GDB と QEMU モニタでの調べ方 |
-| [docs/refs/](docs/jp/refs/) | ファイルごとの詳細リファレンス |
 
-## ITRON syscall 対応状況
+初めて読むなら、boot.md → interrupt.md → kernel.md → smp.md の順がよい。
 
-| カテゴリ          | 実装済み                                                | 状態          |
-|-------------------|--------------------------------------------------------|---------------|
-| タスク管理        | cre_tsk, act_tsk, slp_tsk, wup_tsk, ter_tsk, chg_pri  | 動作確認済み  |
-| タスク管理        | tslp_tsk, ext_tsk, exd_tsk, sus_tsk                    | 実装あり      |
-| セマフォ          | cre_sem, sig_sem, wai_sem, pol_sem, twai_sem           | 動作確認済み  |
-| イベントフラグ    | cre_flg, set_flg, wai_flg, pol_flg                     | 実装あり      |
-| データキュー      | cre_dtq, snd_dtq, psnd_dtq, ipsnd_dtq, rcv_dtq, trcv_dtq | 動作確認済み  |
-| メッセージバッファ | cre_mbf, psnd_mbf, trcv_mbf                           | 動作確認済み  |
-| メールボックス    | cre_mbx, snd_mbx, rcv_mbx                              | 実装あり      |
-| タイマー          | dly_tsk (tslp_tsk ベース)                              | 動作確認済み  |
-| 拡張 (独自)       | print_at, set_key_task, clear_screen, tsk_stack_alloc  | 動作確認済み  |
+## ITRON サービスコール対応状況
 
-「動作確認済み」= 実行デモで検証済み。「実装あり」= コードは存在するが十分なテストは未実施。
+| カテゴリ | 実装済み |
+|---|---|
+| タスク管理 | cre_tsk, act_tsk |
+| タスク付属同期 | slp_tsk, wup_tsk |
+| 時間管理 | dly_tsk |
+| セマフォ | cre_sem, sig_sem, wai_sem, pol_sem |
+| データキュー | cre_dtq, ipsnd_dtq (割り込みハンドラから), rcv_dtq |
+| メッセージバッファ | cre_mbf, psnd_mbf, trcv_mbf |
+| 拡張 (独自) | print_at, print_dec_at, clear_screen, fill_at, set_cursor, set_key_dtq |
+
+`wai_sem` 以外はすべてデモが使っており、実行して動作を確かめてある。
+`wai_sem` はデモを一時的に書き換えて確かめた。
+仕様との違いと未実装の一覧は [docs/jp/kernel.md](docs/jp/kernel.md#8-μitron-40-仕様との違い) を参照。
 
 ## 経緯
 
@@ -328,7 +315,9 @@ docs/
 2026 年に公開プロジェクトとして再始動:
 詳細なドキュメントを追加し、割り込みハンドリングと SMP コンテキストスイッチの
 致命的なバグを修正し、カーネルの動作をリアルタイムで観察できる
-マルチタスクデモを構築した。
+マルチタスクデモを構築した (v0.0.1)。
+
+2027 年、同じデモを読みやすい短いコードで書き直した (v0.1.0)。
 
 ## ライセンス
 
@@ -342,6 +331,7 @@ docs/
 - コードレビュー: t-ishii66
 - ドキュメントレビュー: t-ishii66
 - デバッグ拡張: Claude Opus 4.6
+- 2027年版 (v0.1.0) 書き直しとドキュメント: Claude Opus 5.5, t-ishii66
 
 Copyright(C) 2000-2026 t-ishii66. All rights reserved.
 
@@ -355,6 +345,6 @@ Copyright(C) 2000-2026 t-ishii66. All rights reserved.
 ## キーワード
 
 `RTOS` `リアルタイムOS` `ITRON` `Micro ITRON` `μITRON` `i386` `x86` `IA-32`
-`ベアメタル` `OSカーネル` `SMP` `マルチプロセッサ` `コンテキストスイッチ` `プリエンプティブマルチタスク`
-`ブートセクタ` `GDT` `IDT` `TSS` `PIC` `APIC` `割り込みハンドリング` `タスクスケジューリング`
+`ベアメタル` `OSカーネル` `SMP` `マルチプロセッサ` `コンテキストスイッチ` `マルチタスク`
+`ブートセクタ` `GDT` `IDT` `TSS` `PIC` `APIC` `ページング` `割り込みハンドリング` `タスクスケジューリング`
 `QEMU` `教育` `学習` `チュートリアル`
