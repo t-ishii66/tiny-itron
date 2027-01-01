@@ -5,7 +5,7 @@ keywords: "tiny-itron, μITRON, ITRON, RTOS, リアルタイムOS, ベアメタ�
 lang: ja
 ---
 
-<img src="top.png" width="800">
+<img src="docs/images/top.jpg" width="800">
 
 # tiny-itron
 
