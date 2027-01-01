@@ -145,10 +145,10 @@ intr_return:
 	call	switch_task		# EAX = frame to resume
 	movl	%eax, %esp		# switch kernel stacks (drops the pushed arg too)
 
-# Drop the kernel lock only now, when ESP is already on the task to resume.
-# From this point the other CPU may change the frame of the task we left
-# (release_wait writes its EAX), so we must no longer be standing on it.
-# The call pushes its return address below the frame; that is free space.
+# Drop the kernel lock only now, as the very last kernel step: everything
+# up to here, switch_task's choice included, ran under the lock.  ESP is
+# already on the frame of the task to resume; the call pushes its return
+# address below that frame, which is free space.
 #
 # RESTORE_ALL pops the registers, then iret pops EIP, CS and EFLAGS -- and,
 # because CS is a ring 3 selector, ESP and SS as well, which switches back to

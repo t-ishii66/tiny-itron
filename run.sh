@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run tiny-itron kernel in QEMU
 # Usage: ./run.sh [options]
-#   (default) curses mode - VGA text displayed in terminal (ESC to quit)
+#   (default) curses mode - VGA text displayed in terminal (Ctrl+C to quit)
 #   -g    GTK window mode
 #   -n    No graphics (serial on stdio, VGA output not visible)
 #   -d    Debug mode (log interrupts to qemu.log)

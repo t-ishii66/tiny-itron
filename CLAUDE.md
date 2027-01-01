@@ -67,9 +67,12 @@
 Micro ITRON v4.0.0 仕様の教育用 RTOS カーネル (i386)。
 SMP (2 CPU, Local APIC) 対応。QEMU `-smp 2` で動作する。
 
-v0.1.0 は v0.0.1 (タグ) と同じ画面・同じ動作を約 1/5 のコード (約 1,900 行) で書き直した版である。
+v0.1.0 (タグ) は v0.0.1 (タグ) と同じ画面・同じ動作を約 1/5 のコード (約 1,900 行) で書き直した版である。
+v0.2.0 はさらに、「2 CPU のマルチタスク」の教材として価値の薄いもの (メッセージバッファ、act_tsk、
+pol_sem、タイムアウト、画面の飾り) を削った版である (約 1,500 行)。画面は v0.0.1 と同じではない。
 短くするときは技巧を使わず、機能やほとんど起きないエラー処理を「削る」ことで短くする。
-行数は `tools/loc.py` で数える (`tools/loc.py v0.0.1` で旧版も数えられる)。
+異様に技巧的なコードや、厳密すぎる (実用向けすぎる) コードは要らない。
+行数は `tools/loc.py` で数える (`tools/loc.py v0.1.0` のように旧版も数えられる)。
 
 ## ビルドと実行
 
@@ -119,7 +122,8 @@ GTK ウィンドウをクリックすると QEMU が入力をグラブ (キャ�
   (make_ready / make_wait が両 CPU 分を立てる)。タイムスライスはない
 - 最初のタスクへは `run_first_task()` → `start_task` (intr.s) → `intr_resume` (RESTORE_ALL + iret)
 - main() / ap_main() で sti を呼んではいけない。最初のタスクに入る iret が EFLAGS の IF=1 をロードする
-- 待ちを解くとき、戻り値は待っていたタスクの保存フレームの EAX に書く (`proc_set_return`)
+- 待ちに入るサービスもすぐ E_OK を返し、c_intr_syscall がそれを自分の保存フレームの EAX に書く。
+  待ちはどれも正常に終わる (タイムアウトなし) ので、起こす側は make_ready() を呼ぶだけで戻り値を書き換えない
 
 ### SMP
 - IRQ: PIC (i8259) を維持。外部 IRQ は CPU 0 のみに配送。I/O APIC は使わない
@@ -147,28 +151,29 @@ GTK ウィンドウをクリックすると QEMU が入力をグラブ (キャ�
 
 ### 主要定数
 - TMAX_TPRI = 16 (優先度 1〜16、数値が小さいほど高優先度。include/itron.h)
-- MAX_TSKID = 16、MAX_SEMID = MAX_DTQID = MAX_MBFID = 4 (kernel/kernel.h)
+- MAX_TSKID = 16、MAX_SEMID = MAX_DTQID = 4 (kernel/kernel.h)
 - タイマーティック: PIT HZ=60 (約 16.7 ms)。時間の単位はミリ秒ではなくティック
 
 ### スケジューラ (kernel/sched.c)
 - 連結リストは使わない。レディキュー・待ち行列は tsk[] の状態 (tskstat / tskwait / wobjid) で表し、
   同じ優先度・同じ待ち行列の中の順番は `order` (通し番号) で決める
-- タイムアウトは tsk[].lefttmo を sched_tick() が毎ティック 1 減らす (タイムアウトキューはない)
+- 時間で終わる待ちは dly_tsk だけ。tsk[].lefttmo を sched_tick() が毎ティック 1 減らす (タイムアウトキューはない)
+- 状態は TTS_NON / RDY / RUN / WAI だけ (cre_tsk は常に起動するので休止状態はない)
 - タスクは生成した CPU で動く (`tsk[].cpu = cpu_id()`)。CPU ごとにアイドルタスク (5, 6) がある
 
 ### サービスコール (すべて動作確認済み)
-- タスク: cre_tsk, act_tsk, slp_tsk, wup_tsk, dly_tsk
-- セマフォ: cre_sem, sig_sem, wai_sem, pol_sem (wai_sem はデモ未使用、書き換えて確認)
+- タスク: cre_tsk, slp_tsk, wup_tsk, dly_tsk
+- セマフォ: cre_sem, sig_sem, wai_sem
 - データキュー: cre_dtq, ipsnd_dtq (ISR から。カーネル関数 sys_ipsnd_dtq), rcv_dtq
-- メッセージバッファ: cre_mbf, psnd_mbf, trcv_mbf
-- 拡張: print_at, print_dec_at, clear_screen, fill_at, set_cursor, set_key_dtq
+- 拡張: print_at, print_dec_at, set_key_dtq (ハードウェアカーソルは video_init で消す)
+- printk は %x だけ。例外メッセージにだけ使う
 - ID・引数のエラー検出はしない。TSK_SELF なし。未実装の一覧は docs/jp/kernel.md §8
 
 ## ユーザータスク設計方針
 
 ### 目的
 教育用デモ。2 CPU で複数タスクがマルチタスクで動作する様子を画面で確認でき、
-GDB でタスク状態を調査できることを目標とする。画面は v0.0.1 と同じ (セル単位で一致を確認済み)。
+GDB でタスク状態を調査できることを目標とする。画面は 1 行に 1 タスク (ループ回数とセマフォの状態)。
 
 ### 設計原則
 - 簡素であること
@@ -176,26 +181,27 @@ GDB でタスク状態を調査できることを目標とする。画面は v0.
 - GDB で観察しやすいグローバル変数を用意する
 - CPU 0: Task 1 と Task 3 が wup_tsk/slp_tsk で交互に実行
 - CPU 1: Task 2 が dly_tsk(6) を挟んで継続実行、Task 4 (キーボード) が最高優先度
-- Task 2 と Task 3 がバイナリセマフォ (pol_sem) で shared_count を競合アクセス
-- 画面に各タスクの CPU を [CPU0]/[CPU1] で表示
-- 速さは空ループではなく時間待ちで決める (Task 1: trcv_mbf の 20 ティック、Task 2/3: dly_tsk(6))
+- Task 2 (CPU 1) と Task 3 (CPU 0) がバイナリセマフォ (wai_sem / sig_sem) で shared_count を排他。
+  SEM_HOLD (20) > SEM_REST (10) なので相手を待つ場面 ("sem 1: wait") が必ず出る。
+  Task 3 が待つ間は Task 1 も止まる
+- 画面は CPU 0 のタスクを水色、CPU 1 のタスクを紫で表示
+- 速さは空ループではなく時間待ちで決める (Task 2/3: dly_tsk(6)、約 10 回/秒)
 
 ### タスク構成
 | タスク ID | 関数 | CPU | 優先度 | 生成元 | 役割 |
 |-----------|------|-----|--------|--------|------|
-| 1 | first_task | 0 | 15 | main() | セマフォ・MBF・Task3 生成、画面描画、カウントアップ |
+| 1 | first_task | 0 | 15 | main() | セマフォ・Task3 生成、画面描画、カウントアップ |
 | 2 | second_task | 1 | 15 | ap_main() | DTQ・Task4 生成、カウントアップ + セマフォ |
 | 3 | usr_main | 0 | 15 | Task 1 | カウントアップ + セマフォ |
 | 4 | kbd_task | 1 | 1 (最高) | Task 2 | キーボード入力エコー |
 | 5, 6 | idle_task | 0, 1 | 16 | main() / ap_main() | アイドル |
 
 ### キーボードの仕組み
-- IRQ1 (ベクタ 0x81) → c_intr_irq1 → key_intr (ASCII 変換 + sys_ipsnd_dtq で DTQ 2 に送信)
-- IRQ1 は CPU 0 に配送。ipsnd_dtq → release_wait → switch_request を両 CPU に立てるので、
+- IRQ1 (ベクタ 0x81) → c_intr_irq1 → key_intr (小文字だけの ASCII 変換 + sys_ipsnd_dtq で DTQ 1 に送信)
+- IRQ1 は CPU 0 に配送。ipsnd_dtq → make_ready → switch_request を両 CPU に立てるので、
   CPU 1 の次の APIC タイマー割り込みで Task 4 が起床
-- kbd_task が rcv_dtq(2) で待つ。Enter (または 56 文字) で psnd_mbf(1, buf, len) により Task 1 へ。
-  Task 1 は trcv_mbf(1, buf, 20) で受信
-- key_dtq_id = 2: kbd_task が起動時に set_key_dtq(2) で設定
+- kbd_task が rcv_dtq(1) で待ち、文字をエコーする。Enter (または 59 文字) で行を消す
+- key_dtq_id = 1: kbd_task が起動時に set_key_dtq(1) で設定
 - Ctrl+C: キーボードコントローラに 0xFE (CPU リセット)。run.sh の -no-reboot で QEMU が終了
 
 ### GDB で確認できるグローバル変数
@@ -203,7 +209,7 @@ GDB でタスク状態を調査できることを目標とする。画面は v0.
 - `task_count[]`: タスクごとの実行回数 (Task 4 はキー数)
 - `tsk[]`: TCB、`run_tskid[]`: 各 CPU の実行中タスク、`switch_request[]`
 - `timer_ticks`: PIT の割り込み回数
-- `key_dtq_id`: キーボード用 DTQ ID (2)
+- `key_dtq_id`: キーボード用 DTQ ID (1)
 - `cpu_num`: AP 起動フラグ (start.s、CPU 0 が 1 にする)
 
 ## GDB デバッグ

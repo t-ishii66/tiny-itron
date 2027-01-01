@@ -47,10 +47,7 @@ create_task(ID tskid, void (*task)(VP_INT), PRI pri, VP_INT exinf)
 int
 main(void)
 {
-	video_init();
-	printk("TinyITRON/386 for PC/AT (SMP)\n");
-	printk("Copyright (c) 2000-2026 by t-ishii66. All rights reserved.\n");
-	printk("\n");
+	video_init();			/* the demo (Task 1) draws the screen */
 
 	paging_init();
 	paging_enable();

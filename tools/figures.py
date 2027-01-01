@@ -541,15 +541,15 @@ def memory_map():
         ("0x00000500", [T("リアルモード用スタック", "real-mode stack")], DATA, 30,
          T("start.s の 16 ビット部分だけが使う", "only the 16-bit part of start.s uses it"), False),
         ("0x00003000", [".start .text .rodata .data"], KERNEL, 30, None, True),
-        ("0x00006000", [".user_text .user_data"], USER, 30, None, True),
-        ("0x00006840", [".user_bss   shared_count ...", "user_stack[17][4 KB]"], USER, 46,
+        ("0x00005000", [".user_text .user_data"], USER, 30, None, True),
+        ("0x00005720", [".user_bss   shared_count ...", "user_stack[17][4 KB]"], USER, 46,
          None, True),
-        ("0x00018000", [".bss   idt, tss", "kernel_stack[17][4 KB]"], KERNEL, 46, None, True),
-        ("0x0002A000", ["page_dir, low_table[2], lapic_table"], KERNEL, 30,
+        ("0x00017000", [".bss   idt, tss", "kernel_stack[17][4 KB]"], KERNEL, 46, None, True),
+        ("0x00029000", ["page_dir, low_table[2], lapic_table"], KERNEL, 30,
          T("ページング用の表 (4 KB 境界)", "paging tables (4 KB aligned)"), True),
-        ("0x0002E000", [T("tsk[]、セマフォなどの表", "tsk[], semaphore tables etc.")],
+        ("0x0002D000", [T("tsk[]、セマフォなどの表", "tsk[], semaphore tables etc.")],
          KERNEL, 30, None, False),
-        ("0x0002E9E0", [T("(空き)", "(free)")], WHITE, 30, None, False),
+        ("0x0002D480", [T("(空き)", "(free)")], WHITE, 30, None, False),
         ("0x00070000", [T("boot.s の移動先 (もう使わない)", "where boot.s moved (no longer used)")],
          DATA, 30, None, False),
         ("0x000B8000", [T("VGA テキスト画面", "VGA text screen")], HW, 30,
@@ -584,16 +584,16 @@ def memory_map():
         f.arrow(bx + 30, yy, bx + 30, yy - 20, color=col)
         f.text(bx + 42, yy - 6, who + T(" (低いアドレスへ伸びる)", " (grows down)"),
                size=12, color=col)
-    f.text(nx, tops["0x0002E9E0"][0] + 4, "← __bss_end", size=12, mono=True, color=NOTE)
+    f.text(nx, tops["0x0002D480"][0] + 4, "← __bss_end", size=12, mono=True, color=NOTE)
     f.text(nx, tops["0x00800000"][0] + 4,
            T("← ここまでを割り当てる (§6)", "← mapped up to here (§6)"), size=12, color=NOTE)
     # the loaded image and the user pages
     t0 = tops["0x00003000"][0]
-    t1 = tops["0x00006000"]
+    t1 = tops["0x00005000"]
     f.brace(bx + bw + 6, t0, t1[0] + t1[1],
             [T("boot.s が読み込んだ範囲 (最大 64 KB)", "loaded by boot.s (up to 64 KB)")],
             label_y=t0 + 14)
-    u = tops["0x00006840"]
+    u = tops["0x00005720"]
     f.brace(bx + bw + 26, t1[0], u[0] + u[1],
             [T("ユーザーページ (U/S = 1)", "user pages (U/S = 1)")], color=GREEN,
             label_y=u[0] + 24)
@@ -943,26 +943,25 @@ def keyboard_flow():
 @figure
 def task_states():
     """kernel.md 2: task states."""
-    f = Fig(840, 310)
+    f = Fig(900, 310)
 
     def state(x, y, name, sub, fill, dash=False):
         f.box(x, y, 150, 56, [name, sub], fill=fill, mono=[True, False], bold=True,
               dash=dash, rx=28)
 
-    state(20, 50, "TTS_DMT", T("休止", "dormant"), WHITE, dash=True)
     state(360, 50, "TTS_RDY", T("実行可能", "ready"), KERNEL)
     state(650, 50, "TTS_RUN", T("実行中", "running"), HILITE)
     state(650, 230, "TTS_WAI", T("待ち", "waiting"), DATA)
-    f.arrow(170, 78, 360, 78)
-    f.text(265, 66, "act_tsk / cre_tsk(TA_ACT)", size=11, mono=True, anchor="middle", color=NOTE)
-    f.text(265, 96, "make_ready()", size=11, mono=True, anchor="middle", color=NOTE)
+    f.arrow(200, 78, 360, 78)
+    f.text(280, 66, "cre_tsk", size=11, mono=True, anchor="middle", color=NOTE)
+    f.text(280, 96, "make_ready()", size=11, mono=True, anchor="middle", color=NOTE)
     f.arrow(510, 66, 650, 66, "schedule()", mono=True)
     f.arrow(650, 92, 510, 92, T("別のタスクが選ばれた", "another task chosen"), side="below")
     f.arrow(725, 106, 725, 230)
-    f.text(737, 160, T("slp_tsk など", "slp_tsk etc."), size=12, color=NOTE)
+    f.text(737, 160, T("slp_tsk、wai_sem など", "slp_tsk, wai_sem etc."), size=12, color=NOTE)
     f.text(737, 176, "make_wait()", size=11, mono=True, color=NOTE)
     f.line([(650, 258), (435, 258), (435, 106)])
-    f.text(445, 190, T("wup_tsk など", "wup_tsk etc."), size=12, color=NOTE)
+    f.text(445, 190, T("wup_tsk、sig_sem など", "wup_tsk, sig_sem etc."), size=12, color=NOTE)
     f.text(445, 206, "make_ready()", size=11, mono=True, color=NOTE)
     return f
 
@@ -994,7 +993,7 @@ def sleep_wakeup():
     f.bar(x1, 52, 250, CPU0)
     f.bar(x3, 250, 350, CPU0)
     f.bar(x1, 350, 400, CPU0)
-    f.arrow(x1 + 6, 80, x3 - 6, 80, "cre_tsk(3), act_tsk(3)", mono=True)
+    f.arrow(x1 + 6, 80, x3 - 6, 80, "cre_tsk(3)", mono=True)
     f.text(x3 + 16, 84, T("(生成されたが、まだ順番が来ない)", "(created, not yet its turn)"),
            size=12, color=NOTE)
     f.rect(110, 120, 600, 250, fill="none", stroke="#90a4ae", rx=4, dash=True)
@@ -1013,29 +1012,9 @@ def sleep_wakeup():
 
 
 @figure
-def return_value():
-    """kernel.md 6.3: writing the result into the saved EAX."""
-    f = Fig(660, 420)
-    x, w = 170, 130
-    f.text(x + w / 2, 22, T("待っているタスクの", "the waiting task's"), size=13,
-           anchor="middle", bold=True)
-    f.text(x + w / 2, 40, T("カーネルスタック", "kernel stack"), size=13, anchor="middle", bold=True)
-    tops, bot = f.stack(x, 54, w, 24, pt_regs_rows(hi=("EAX",)))
-    f.text(x - 10, tops[0] + 5, "tsk[id].kern_esp →", size=12, mono=True, anchor="end")
-    f.box(410, tops[8] - 21, 230, 66, ["proc_set_return(", "    id, E_TMOUT)"], fill=HILITE,
-          mono=True, size=13)
-    f.arrow(410, tops[8] + 12, x + w + 4, tops[8] + 12)
-    for i, s in enumerate([T("タスクが再開すると、", "When the task resumes,"),
-                           T("RESTORE_ALL がこれを EAX に入れ、", "RESTORE_ALL loads it into EAX:"),
-                           T("サービスコールの戻り値になる", "the return value of the call")]):
-        f.text(525, tops[8] + 72 + i * 18, s, size=12, anchor="middle", color=NOTE)
-    return f
-
-
-@figure
 def key_path():
-    """kernel.md 7.1 and demo.md 3.3: a key from IRQ 1 to Task 1."""
-    f = Fig(960, 130)
+    """kernel.md 7.1 and demo.md 3.3: a key from IRQ 1 to Task 4."""
+    f = Fig(780, 130)
     y, h = 30, 40
 
     def queue(x, name):
@@ -1049,45 +1028,16 @@ def key_path():
     f.arrow(70, y + 20, 140, y + 20, "IRQ 1", mono=True)
     f.box(140, y, 100, h, "key_intr", fill=CPU0_BG, mono=True, size=13, stroke=CPU0)
     f.arrow(240, y + 20, 330, y + 20, "ipsnd_dtq", mono=True)
-    queue(330, "dtq 2")
+    queue(330, "dtq 1")
     f.arrow(420, y + 20, 500, y + 20, "rcv_dtq", mono=True)
     f.box(500, y, 90, h, "Task 4", fill=CPU1_BG, size=13, stroke=CPU1, bold=True)
-    f.arrow(590, y + 20, 680, y + 20, "psnd_mbf", mono=True)
-    queue(680, "mbf 1")
-    f.arrow(770, y + 20, 850, y + 20, "trcv_mbf", mono=True)
-    f.box(850, y, 90, h, "Task 1", fill=CPU0_BG, size=13, stroke=CPU0, bold=True)
+    f.arrow(590, y + 20, 670, y + 20, "print_at", mono=True)
+    f.box(670, y, 90, h, T("画面", "screen"), fill=HW, size=13)
     f.text(190, y + 64, T("CPU 0 の割り込みハンドラ", "CPU 0 interrupt handler"), size=12,
            anchor="middle", color=CPU0)
     f.text(375, y + 64, T("データキュー", "data queue"), size=12, anchor="middle", color=NOTE)
     f.text(545, y + 64, "CPU 1", size=12, anchor="middle", color=CPU1)
-    f.text(725, y + 64, T("メッセージバッファ", "message buffer"), size=12, anchor="middle",
-           color=NOTE)
-    f.text(895, y + 64, "CPU 0", size=12, anchor="middle", color=CPU0)
-    return f
-
-
-@figure
-def mbf_ring():
-    """kernel.md 7.4: the message buffer area."""
-    f = Fig(720, 210)
-    x, y, h = 40, 76, 44
-    f.text(x, 24, T("メッセージバッファ (mbfsz バイトの領域を輪のように使う)",
-                    "message buffer (an mbfsz-byte area used as a ring)"), size=13, bold=True)
-    x2 = f.fields(x, y, 1, h, [
-        (90, T("長さ", "length"), "5", DATA), (120, "", "hello", HILITE),
-        (90, T("長さ", "length"), "2", DATA), (60, "", "hi", HILITE),
-        (230, T("(空き)", "(free)"), "", WHITE)])
-    f.path(f"M{x2 - 10},{y} C{x2 - 10},{y - 36} {x + 10},{y - 36} {x + 10},{y - 4}",
-           arrow=True, color=NOTE, dash=True)
-    f.text((x + x2) / 2, y - 34, T("端まで来たら先頭へ折り返す", "wraps around at the end"),
-           size=11, anchor="middle", color=NOTE)
-    f.arrow(x, y + h + 36, x, y + h + 4)
-    f.text(x + 8, y + h + 30, T("head (いちばん古い)", "head (oldest)"), size=12)
-    fx = x + 360
-    f.arrow(fx, y + h + 36, fx, y + h + 4)
-    f.text(fx + 8, y + h + 30, "head + used", size=12, mono=True)
-    f.text(x, y + h + 62, T("どちらも mbfsz で折り返す", "both wrap around at mbfsz"),
-           size=12, color=NOTE)
+    f.text(715, y + 64, "VGA", size=12, anchor="middle", color=NOTE)
     return f
 
 

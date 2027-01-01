@@ -241,11 +241,11 @@ void
 c_intr_irq0(void)
 {
 	timer_ticks++;
-	sched_tick();		/* count down timed waits (kernel/sched.c) */
+	sched_tick();		/* count down dly_tsk waits (kernel/sched.c) */
 
 	/* The demo's "Timer tick =" line (kernel/user.c draws the label).  */
 	/* Shown from here, like v0.0.1, so it changes on every tick.       */
-	video_write_dec_at(3, 21, timer_ticks, 10, 0x0b);
+	video_write_dec_at(2, 16, timer_ticks, 10, 0x07);
 
 	/* Tell the master PIC we are done.  Until it gets EOI it delivers */
 	/* no further IRQ of this or lower priority.                       */

@@ -2,6 +2,7 @@
 
 `./run.sh` で起動したときに画面に出るデモが、何を表示し、カーネルのどの機能を使っているかを説明する。
 対象ファイルは `kernel/user.c` (デモのタスク)、`lib/lib.c`、`include/exd.h`、`i386/video.c` である。
+1 行ずつの解説は [code-demo.md](code-demo.md) にある。
 
 ---
 
@@ -9,40 +10,29 @@
 
 ```
   TinyITRON/386 SMP (2 CPU)                             [Ctrl+C to quit]
-  ============================================================================
 
-    Timer     tick =        398                     ← ① PIT の割り込み回数
+    Timer tick =       531                          ← ① PIT の割り込み回数
 
-  [CPU0] Task1 |  #      16    mbf: hi              ← ② 受け取った行
-                                                   
-  [CPU0] Task3 |  #      16   [LOCK]---+            ← ③ セマフォを持っている
-                                        \
-                                         +---> Shared (sem 1)    #       21
-                                        
-  [CPU1] Task2 -  #      66   [BUSY]---+            ← ③ 取れなかった
-                                        
-  [CPU1] Task4 \  > _                               ← ④ キー入力
+  CPU 0  Task 1  #       70                         ← ② ループの回数
+         Task 3  #       70   sem 1: wait           ← ③ セマフォを待っている
 
-                      .---------.             .---------.
-                      |  CPU 0  |             |  CPU 1  |
-                      | Task1,3 |---[ BKL ]---| Task2,4 |
-                      |  Idle5  |             |  Idle6  |
-                      '---------'             '---------'
-                            \                     /
-                             '--- Shared Memory ---'
+  CPU 1  Task 2  #       59   sem 1: LOCK           ← ③ セマフォを持っている
+         Task 4  > hellx 12_                        ← ④ キー入力
+
+  shared_count           79                         ← ⑤ セマフォで守られた共有カウンタ
 
   Copyright (c) 2000-2026 t-ishii66. All rights reserved.
 ```
 
-各タスクの行は「実行する CPU」「タスク名」「回転する記号」「ループの回数」の順に並ぶ。
-回転する記号 (`| / - \`) はループを 1 回まわるたびに進むので、タスクが動いていることがひと目でわかる。
+CPU 0 のタスク (Task 1、Task 3) は水色、CPU 1 のタスク (Task 2、Task 4) は紫で表示する。
 
 | 番号 | 表示 | 表しているもの |
 |-----:|------|--------------|
 | ① | `Timer tick =` | PIT の割り込み回数 `timer_ticks`。1 秒に 60 増える。PIT の割り込みハンドラ (`c_intr_irq0()`) が直接書く |
-| ② | `mbf:` の後ろ | Task 4 で入力した行。メッセージバッファ 1 を通って Task 1 に届いたもの。空の行なら `-` に戻る |
-| ③ | `[LOCK]---+` / `[BUSY]---+` | Task 2 と Task 3 のセマフォ 1 の取り合い (§3.2) |
-| ④ | `>` の後ろ | キーボードから入力中の行。カーソルもここにある |
+| ② | `#` の後ろ | そのタスクがループを回った回数 `task_count[ID]`。数が止まっていれば、そのタスクは待っている |
+| ③ | `sem 1: wait` / `sem 1: LOCK` | Task 2 と Task 3 のセマフォ 1 の取り合い (§3.2)。何も出ていなければセマフォを使っていない |
+| ④ | `>` の後ろ | キーボードから入力中の行。`_` が次の文字の位置。Enter で消える |
+| ⑤ | `shared_count` | セマフォ 1 を持っているタスクだけが増やす変数。色は最後に増やしたタスクの CPU の色 |
 
 Ctrl+C を押すと QEMU が終了する ([interrupt.md §12.3](interrupt.md#123-ctrlc))。
 
@@ -52,11 +42,11 @@ Ctrl+C を押すと QEMU が終了する ([interrupt.md §12.3](interrupt.md#123
 
 | ID | 関数 | CPU | 優先度 | 生成するもの | 役割 |
 |---:|------|----:|------:|-------------|------|
-| 1 | `first_task` | 0 | 15 | `main()` | セマフォ 1、メッセージバッファ 1、Task 3 を生成。画面を描く。Task 3 と交互に動く |
+| 1 | `first_task` | 0 | 15 | `main()` | セマフォ 1 と Task 3 を生成。画面を描く。Task 3 と交互に動く |
 | 3 | `usr_main` | 0 | 15 | Task 1 | Task 1 と交互に動く。セマフォ 1 を Task 2 と取り合う |
 | 5 | `idle_task` | 0 | 16 | `main()` | CPU 0 のアイドルタスク |
-| 2 | `second_task` | 1 | 15 | `ap_main()` | データキュー 2 と Task 4 を生成。セマフォ 1 を Task 3 と取り合う |
-| 4 | `kbd_task` | 1 | 1 | Task 2 | キー入力を表示し、1 行ずつ Task 1 に送る |
+| 2 | `second_task` | 1 | 15 | `ap_main()` | データキュー 1 と Task 4 を生成。セマフォ 1 を Task 3 と取り合う |
+| 4 | `kbd_task` | 1 | 1 | Task 2 | キー入力を表示する |
 | 6 | `idle_task` | 1 | 16 | `ap_main()` | CPU 1 のアイドルタスク |
 
 - タスクは、それを生成した側と同じ CPU で動く ([kernel.md §4.3](kernel.md#43-cpu-アフィニティとアイドルタスク))
@@ -70,15 +60,15 @@ Ctrl+C を押すと QEMU が終了する ([interrupt.md §12.3](interrupt.md#123
 ### 3.1 Task 1 と Task 3: slp_tsk / wup_tsk
 
 2 つのタスクは同じ CPU 0 の上で、相手を起こしてから自分が眠ることを繰り返す。
-同時に動くことはなく、必ず交互に 1 回ずつ数える ([kernel.md §5.1](kernel.md#51-slp_tsk-と-wup_tsk))。
+同時に動くことはなく、必ず交互に 1 回ずつ数える。そのため、画面の 2 つの数はいつも同じになる
+([kernel.md §5.1](kernel.md#51-slp_tsk-と-wup_tsk))。
 
 ```
- Task 1: 数える → trcv_mbf (最大 20 ティック待つ) → wup_tsk(3) → slp_tsk()
- Task 3:                                              数える → dly_tsk(6) → wup_tsk(1) → slp_tsk()
+ Task 1: 数える → wup_tsk(3) → slp_tsk()
+ Task 3:                       数える → セマフォの 1 ステップ → dly_tsk(6) → wup_tsk(1) → slp_tsk()
 ```
 
-Task 1 が行を待つ `trcv_mbf(1, line, 20)` は、20 ティック (1/3 秒) で時間切れ (`E_TMOUT`) になる。
-この時間切れが、Task 1 と Task 3 のループの速さを決めている。
+ループの速さは、Task 3 の `dly_tsk(6)` (6 ティック = 0.1 秒) で決まる。2 つとも 1 秒におよそ 10 回数える。
 
 ### 3.2 Task 2 と Task 3: セマフォ
 
@@ -86,28 +76,36 @@ Task 2 (CPU 1) と Task 3 (CPU 0) は、共有の変数 `shared_count` をセマ
 2 つの CPU で別々に動くタスクどうしの排他制御である。
 
 ```
- 各タスクの 1 ステップ (semaphore_step):
-   休む      SEM_REST (40) ステップの間は何もしない
-   取る      pol_sem(1) を試す。成功 → [LOCK]---+、失敗 → [BUSY]---+ (次のステップでまた試す)
-   持つ      SEM_HOLD (20) ステップの間、1 ステップごとに shared_count++
-   返す      sig_sem(1)、矢印を消す
+ 各タスクのループ 1 回ごとの 1 ステップ (semaphore_step):
+   休む      SEM_REST (10) 回の間は何もしない
+   取る      "sem 1: wait" を出して wai_sem(1)。相手が持っていれば、返されるまで眠る
+             取れたら "sem 1: LOCK"
+   持つ      SEM_HOLD (20) 回の間、1 回ごとに shared_count++
+   返す      sig_sem(1)。相手が待っていれば、相手を起こす。表示を消す
 ```
 
-- セマフォを持っている間は、そのタスクの行から `Shared` へ矢印が伸びる (Task 3 は `\`、Task 2 は `/`)
-- `pol_sem` は待たずにすぐ結果を返す。取れなくてもタスクは数え続け、`[BUSY]` を表示する
-- Task 2 は 1 ステップごとに `dly_tsk(6)` で休むので、Task 3 よりずっと速く数える
+持つ時間 (20 回) が休む時間 (10 回) より長いので、取りに行くと、たいてい相手がまだ持っている。
+そのときは `wai_sem` の中で眠り、画面には `sem 1: wait` が残ったまま、そのタスクの数が止まる。
+
+- Task 3 が待っている間は、Task 1 も止まる。Task 1 は Task 3 に起こされるのを待っているからである。
+  CPU 0 ではアイドルタスク (Task 5) だけが動く
+- 相手が `sig_sem(1)` を呼ぶと、待っていたタスクに資源が直接渡され、別の CPU の上で眠っていたタスクが起きる
+  ([kernel.md §7.2](kernel.md#72-待ち行列))
+- 2 つのタスクが交互にセマフォを持つので、`shared_count` は 2 つの CPU から順番に増える
+
+GDB で `print shared_count` とすると、画面と同じ値が見える。
 
 ### 3.3 キー入力の流れ
 
-![キーが Task 1 に届くまで](../images/jp/key-path.svg)
+![キーが Task 4 に届くまで](../images/jp/key-path.svg)
 
-- CPU 0 のキーボード割り込みハンドラが、1 文字ずつデータキュー 2 に送る ([interrupt.md §12](interrupt.md#12-キーボード-irq-1))
+- CPU 0 のキーボード割り込みハンドラが、1 文字ずつデータキュー 1 に送る ([interrupt.md §12](interrupt.md#12-キーボード-irq-1))
 - CPU 1 の Task 4 は `rcv_dtq` で待っており、文字が届くと起きて表示する。
   CPU 1 は次の APIC タイマー割り込み (約 8.4 ms 以内) で Task 4 に切り替わる ([smp.md §4](smp.md#4-apic-タイマー))
-- Enter を押す (または 56 文字になる) と、Task 4 は行をメッセージバッファ 1 に送る。
-  Task 1 は `trcv_mbf` で受け取り、`mbf:` の後ろに表示する
+- Backspace で 1 文字戻る。Enter を押す (または 59 文字になる) と、行を消す
+- 文字は小文字・数字・記号だけである (Shift は無視する)
 
-各オブジェクトの仕組みは [kernel.md §7](kernel.md#7-セマフォデータキューメッセージバッファ) を参照。
+各オブジェクトの仕組みは [kernel.md §7](kernel.md#7-セマフォとデータキュー) を参照。
 
 ---
 
@@ -121,16 +119,16 @@ Task 2 (CPU 1) と Task 3 (CPU 0) は、共有の変数 `shared_count` をセマ
 
 | 値 | 色 | デモでの使い道 |
 |----|----|--------------|
-| 0x07 | 灰 | `#`、`>`、区切り線 |
-| 0x08 | 暗い灰 | 使っていないときの矢印と `Shared`、著作権表示 |
-| 0x0A | 明るい緑 | Task 1、Task 3 |
-| 0x0B | 明るい水色 | `[CPU0]`、タイマー |
-| 0x0C | 明るい赤 | `[BUSY]` |
-| 0x0D | 明るい紫 | `[CPU1]`、Task 2 |
-| 0x0E | 黄 | `[LOCK]`、Task 4、受け取った行 |
+| 0x07 | 灰 | タイマー、`shared_count` の見出し、`[Ctrl+C to quit]`、著作権表示 |
+| 0x0B | 明るい水色 | CPU 0 (Task 1、Task 3) |
+| 0x0C | 明るい赤 | `sem 1: wait` |
+| 0x0D | 明るい紫 | CPU 1 (Task 2、Task 4) |
+| 0x0E | 黄 | `sem 1: LOCK`、入力中の行 |
 | 0x0F | 白 | タイトル |
 
 セルに書けばすぐ画面に出る。BIOS がこのモードにしてあるので、初期化は要らない。
+起動時に `video_init()` が画面全体を空白で消し、点滅するハードウェアカーソルを消す
+(入力の位置は Task 4 が `_` で示す)。
 
 ### 4.2 拡張サービス
 
@@ -138,21 +136,13 @@ Task 2 (CPU 1) と Task 3 (CPU 0) は、共有の変数 `shared_count` をセマ
 ([boot.md §6](boot.md#6-ページング))。そこで、画面への出力は ITRON の仕様にない独自のシステムコール
 (拡張サービス、`include/exd.h`) で行う。
 
-| 関数 | 機能コード | 動作 (i386/video.c) |
-|------|-----------|-------------------|
-| `print_at(row, col, s, attr)` | -0xE3 | 文字列を書く |
-| `print_dec_at(row, col, n, width, attr)` | -0xE4 | 10 進数を右寄せで書く |
-| `clear_screen()` | -0xE5 | 画面を消す |
-| `fill_at(row, col, count, c, attr)` | -0xE6 | 同じ文字を count 個書く |
-| `set_key_dtq(dtqid)` | -0xE8 | キーの送り先のデータキューを決める |
-| `set_cursor(row, col)` | -0xEA | カーソルを動かす |
+| 関数 | 機能コード | 動作 |
+|------|-----------|------|
+| `print_at(row, col, s, attr)` | -0xE3 | 文字列を書く (`video_write_at()`) |
+| `print_dec_at(row, col, n, width, attr)` | -0xE4 | 10 進数を右寄せで書く (`video_write_dec_at()`) |
+| `set_key_dtq(dtqid)` | -0xE8 | キーの送り先のデータキューを決める (`key_dtq_id`) |
 
 機能コードの値は v0.0.1 と同じである。
-
-カーソル (点滅する下線) は VGA カードが描くもので、セルではない。
-`video_set_cursor()` は VGA の CRT コントローラのレジスタ 0x0E / 0x0F に、位置 (row × 80 + col) の
-上位・下位バイトを書く。I/O ポート 0x3D4 にレジスタ番号を書き、0x3D5 に値を書く。
-カーソルの色は、その位置のセルの文字色になる。そのため、Task 4 の入力欄は黄色の空白で埋めてある。
 
 ---
 
@@ -160,18 +150,16 @@ Task 2 (CPU 1) と Task 3 (CPU 0) は、共有の変数 `shared_count` をセマ
 
 | 値 | 場所 | 根拠 |
 |----|------|------|
-| 20 ティック (`MBF_WAIT`) | Task 1 | v0.0.1 と同じ。1/3 秒ごとに数える |
-| 6 ティック (`STEP_PAUSE`) | Task 2、Task 3 | v0.0.1 の空ループが QEMU 上でかかっていた時間に合わせた。画面の速さがほぼ同じになる |
-| 40 / 20 ステップ (`SEM_REST` / `SEM_HOLD`) | セマフォ | v0.0.1 と同じ |
-| 56 文字 (`LINE_MAX`) | Task 4 | 入力欄が 20〜75 列 |
-| 16 個 (`dtqcnt`) | データキュー 2 | Task 4 が追いつく前にたまるキーの数。普通に打つ分には十分 |
-| 256 バイト (`mbfsz`) | メッセージバッファ 1 | 入力した行 (最大 56 バイト + 長さ 4 バイト) が 4 行入る |
+| 6 ティック (`STEP_PAUSE`) | Task 2、Task 3 | 1 秒に約 10 回。目で追える速さとして決めた値 |
+| 10 / 20 回 (`SEM_REST` / `SEM_HOLD`) | セマフォ | 持つ時間を休む時間より長くして、相手を待つ場面 (`sem 1: wait`) がよく見えるようにした。各 CPU で 1 秒ほど待つ |
+| 59 文字 (`INPUT_MAX`) | Task 4 | 入力欄が 19〜77 列。`_` が 78 列まで来る |
+| 16 個 (`dtqcnt`) | データキュー 1 | Task 4 が追いつく前にたまるキーの数。普通に打つ分には十分 |
 
 ---
 
 ## 関連ドキュメント
 
-- [kernel.md](kernel.md) — タスク、スケジューラ、セマフォ・データキュー・メッセージバッファ
+- [kernel.md](kernel.md) — タスク、スケジューラ、セマフォ・データキュー
 - [smp.md](smp.md) — 2 つの CPU と APIC タイマー
 - [interrupt.md](interrupt.md) — キーボード割り込み、システムコール
 - [debug.md](debug.md) — GDB でタスクの状態を見る

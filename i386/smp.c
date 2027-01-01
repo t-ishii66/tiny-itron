@@ -50,7 +50,9 @@
 /* bits must be 1111 on older CPUs.  It goes to intr_unexpected.       */
 #define VECT_SPURIOUS	0xff
 
-extern int	cpu_num;	/* start.s */
+/* start.s.  volatile: the store must reach memory before the INIT /    */
+/* STARTUP writes below, or the AP could still read 0.                  */
+extern volatile int	cpu_num;
 
 static volatile unsigned long *
 lapic_reg(unsigned long offset)

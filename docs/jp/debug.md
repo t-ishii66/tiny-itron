@@ -71,24 +71,24 @@ GDB は、CPU をそれぞれ 1 つのスレッドとして見せる。
 | `print timer_ticks` | PIT の割り込み回数 | |
 | `print shared_count` | セマフォで守られた共有カウンタ (デモ) | |
 | `print task_count` | タスクごとのループ回数 (デモ) | `{0, 0, 1, 0, 0, 0, 0}` |
-| `print key_dtq_id` | キーの送り先のデータキュー | `2` |
+| `print key_dtq_id` | キーの送り先のデータキュー | `1` |
 | `print $cs` | いまの CS。27 (0x1B) なら Ring 3、8 なら Ring 0 | |
 
 ```
-(gdb) print tsk[1]
-$3 = {tskstat = 1, tskwait = 0, wobjid = 0, wait_buf = 0x0, tskpri = 15, cpu = 0,
-      order = 1, wupcnt = 0, lefttmo = 0, kern_esp = 108776}
+(gdb) print tsk[3]
+$3 = {tskstat = 4, tskwait = 2, wobjid = 0, wait_buf = 0x0, tskpri = 15, cpu = 0,
+      order = 447, wupcnt = 0, lefttmo = 1, kern_esp = 112872}
 ```
 
 `tskstat` と `tskwait` は数値で表示される。値の意味は `include/itron.h` の定義で引く。
+この例の Task 3 は `dly_tsk` で待っており (`tskstat = 4`、`tskwait = 2`)、あと 1 ティックで起きる (`lefttmo = 1`)。
 
 | tskstat | 状態 | | tskwait | 待っているもの |
 |--------:|------|-|--------:|--------------|
 | 1 | `TTS_RUN` | | 1 | `TTW_SLP` (slp_tsk) |
 | 2 | `TTS_RDY` | | 2 | `TTW_DLY` (dly_tsk) |
-| 4 | `TTS_WAI` | | 4 | `TTW_SEM` |
-| 16 | `TTS_DMT` | | 0x20 | `TTW_RDTQ` |
-| | | | 0x200 | `TTW_RMBF` |
+| 4 | `TTS_WAI` | | 4 | `TTW_SEM` (wai_sem) |
+| | | | 0x20 | `TTW_RDTQ` (rcv_dtq) |
 
 ### 3.2 止まっているタスクのレジスタ
 
@@ -98,8 +98,8 @@ $3 = {tskstat = 1, tskwait = 0, wobjid = 0, wait_buf = 0x0, tskpri = 15, cpu = 0
 
 ```
 (gdb) print *(struct pt_regs *)tsk[3].kern_esp
-$3 = {es = 35, ds = 35, edi = 0, esi = 0, ebp = 44196, ebx = 0, edx = 0, ecx = 0, eax = 0,
-      eip = 26880, cs = 27, eflags = 518, esp = 44168, ss = 35}
+$4 = {es = 35, ds = 35, edi = 0, esi = 0, ebp = 38628, ebx = 6, edx = 0, ecx = 0, eax = 0,
+      eip = 21677, cs = 27, eflags = 514, esp = 38600, ss = 35}
 (gdb) info symbol ((struct pt_regs *)tsk[3].kern_esp)->eip
 call_kernel + 29 in section .user_text
 ```
@@ -107,7 +107,7 @@ call_kernel + 29 in section .user_text
 - `eip` はタスクが次に実行する命令、`esp` はユーザースタック、`eax` はシステムコールの戻り値になる値
 - 待っているタスクの `eip` は、たいてい `call_kernel` (lib.c) の `int $0x99` の直後を指している。
   システムコールの中で待ちに入ったからである
-- `cs = 27` (0x1B)、`ds = ss = 35` (0x23) はユーザーのセレクタ、`eflags = 518` (0x206) は IF (0x200) が 1
+- `cs = 27` (0x1B)、`ds = ss = 35` (0x23) はユーザーのセレクタ、`eflags = 514` (0x202) は IF (0x200) が 1。`ebx = 6` は `dly_tsk(6)` の引数
 
 ### 3.3 よく使うブレークポイント
 
@@ -119,26 +119,29 @@ call_kernel + 29 in section .user_text
 | `schedule` | 切り替え要求があって、タスクを選び直すとき |
 | `syscall_dispatch` | システムコールのたび。`print fncd` で機能コードを見る |
 | `key_intr` | キーが押された (離されたときも) |
-| `release_wait` | 待ちが解ける。`print tskid`、`print ercd` |
+| `make_ready` | タスクが実行可能になる (生成・起床)。`print tskid` |
 | `c_intr_fault` | #GP / #PF が起きた |
 
 条件付きにすると、特定のタスクだけで止められる。
 次の例は、キーが押されて Task 4 の待ちが解けるところで止め、どこから呼ばれたかを見ている。
+(`make_ready` は Task 4 を生成したときにも呼ばれるので、`kbd_task` に着いてから設定する。)
 
 ```
-(gdb) break release_wait if tskid == 4
+(gdb) hbreak kbd_task
+(gdb) continue
+(gdb) break make_ready if tskid == 4
 (gdb) continue
         (QEMU の画面で a を押す)
-Thread 1 hit Breakpoint 2, release_wait (tskid=4, ercd=0) at sched.c:81
+Thread 1 hit Breakpoint 2, make_ready (tskid=4) at sched.c:51
 (gdb) bt
-#0  release_wait (tskid=4, ercd=0) at sched.c:81
-#1  0x00004d6b in sys_ipsnd_dtq (dtqid=2, data=97) at sys_dtq.c:61
-#2  0x00004020 in key_intr () at keyboard.c:94
-#3  0x00003bc7 in c_intr_irq1 () at interrupt.c:259
-#4  0x0000379c in intr_irq1 () at intr.s:102
+#0  make_ready (tskid=4) at sched.c:51
+#1  0x000048cd in sys_ipsnd_dtq (dtqid=1, data=97) at sys_dtq.c:58
+#2  0x00003df5 in key_intr () at keyboard.c:74
+#3  0x00003a02 in c_intr_irq1 () at interrupt.c:259
+#4  0x000035d7 in intr_irq1 () at intr.s:102
 ```
 
-CPU 0 のキーボード割り込み (`intr_irq1`) から、データキュー 2 に `'a'` (97) を送り、
+CPU 0 のキーボード割り込み (`intr_irq1`) から、データキュー 1 に `'a'` (97) を送り、
 待っていた Task 4 を起こしている ([demo.md §3.3](demo.md#33-キー入力の流れ))。
 同じように `break schedule if cpu == 1` とすると、CPU 1 がタスクを選び直すときだけ止まる。
 
@@ -154,16 +157,16 @@ GDB を使わなくても、QEMU のモニタから CPU とメモリを見られ
 | `info registers` | いまの CPU のレジスタ。`CPL=3` なら Ring 3、`CR0=80000011` ならページング有効 |
 | `cpu 1` | 以後のコマンドの対象を CPU 1 にする |
 | `info tlb` | ページテーブルの内容 (下記) |
-| `xp /4wx 0x2e000` | 物理メモリを 4 ワード表示 (アドレスは `nm i386/_kernel` で調べる) |
+| `xp /4wx 0x2d000` | 物理メモリを 4 ワード表示 (アドレスは `nm i386/_kernel` で調べる) |
 | `sendkey h` | キーを送る |
 
 `info tlb` は、割り当てたページを 1 行ずつ表示する。`U` があるのがユーザーページである
 ([boot.md §6](boot.md#6-ページング))。
 
 ```
-0000000000005000: 0000000000005000 ----A---W      カーネル (.rodata)
-0000000000006000: 0000000000006000 ---DA--UW      ユーザー (__user_start)
-0000000000018000: 0000000000018000 ---DA---W      カーネル (.bss)
+0000000000004000: 0000000000004000 ----A---W      カーネル (.rodata など)
+0000000000005000: 0000000000005000 ---DA--UW      ユーザー (__user_start)
+0000000000017000: 0000000000017000 ---DA---W      カーネル (.bss)
 00000000000b8000: 00000000000b8000 ---DA---W      VGA
 00000000fee00000: 00000000fee00000 ---DAC--W      Local APIC (C = キャッシュ無効)
 ```

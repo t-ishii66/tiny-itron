@@ -46,12 +46,6 @@ cre_tsk(ID tskid, const T_CTSK *pk_ctsk)
 }
 
 ER
-act_tsk(ID tskid)
-{
-	return call_kernel(TFN_ACT_TSK, tskid, 0, 0, 0, 0);
-}
-
-ER
 slp_tsk(void)
 {
 	return call_kernel(TFN_SLP_TSK, 0, 0, 0, 0, 0);
@@ -69,7 +63,7 @@ dly_tsk(RELTIM dlytim)
 	return call_kernel(TFN_DLY_TSK, dlytim, 0, 0, 0, 0);
 }
 
-/* === Semaphores, data queues, message buffers (itron.h) =============== */
+/* === Semaphores and data queues (itron.h) ============================ */
 
 ER
 cre_sem(ID semid, const T_CSEM *pk_csem)
@@ -90,12 +84,6 @@ wai_sem(ID semid)
 }
 
 ER
-pol_sem(ID semid)
-{
-	return call_kernel(TFN_POL_SEM, semid, 0, 0, 0, 0);
-}
-
-ER
 cre_dtq(ID dtqid, const T_CDTQ *pk_cdtq)
 {
 	return call_kernel(TFN_CRE_DTQ, dtqid, (VP_INT)pk_cdtq, 0, 0, 0);
@@ -105,24 +93,6 @@ ER
 rcv_dtq(ID dtqid, VP_INT *p_data)
 {
 	return call_kernel(TFN_RCV_DTQ, dtqid, (VP_INT)p_data, 0, 0, 0);
-}
-
-ER
-cre_mbf(ID mbfid, const T_CMBF *pk_cmbf)
-{
-	return call_kernel(TFN_CRE_MBF, mbfid, (VP_INT)pk_cmbf, 0, 0, 0);
-}
-
-ER
-psnd_mbf(ID mbfid, VP msg, UINT msgsz)
-{
-	return call_kernel(TFN_PSND_MBF, mbfid, (VP_INT)msg, msgsz, 0, 0);
-}
-
-ER_UINT
-trcv_mbf(ID mbfid, VP msg, TMO tmout)
-{
-	return call_kernel(TFN_TRCV_MBF, mbfid, (VP_INT)msg, tmout, 0, 0);
 }
 
 /* === Extended services (exd.h) ======================================== */
@@ -140,25 +110,7 @@ print_dec_at(int row, int col, UW n, int width, UB attr)
 }
 
 void
-fill_at(int row, int col, int count, char c, UB attr)
-{
-	call_kernel(TFN_EXD_VGA_FILL, row, col, count, c, attr);
-}
-
-void
 set_key_dtq(ID dtqid)
 {
 	call_kernel(TFN_EXD_SET_KEY_DTQ, dtqid, 0, 0, 0, 0);
-}
-
-void
-clear_screen(void)
-{
-	call_kernel(TFN_EXD_VGA_CLEAR, 0, 0, 0, 0, 0);
-}
-
-void
-set_cursor(int row, int col)
-{
-	call_kernel(TFN_EXD_VGA_CURSOR, row, col, 0, 0, 0);
 }

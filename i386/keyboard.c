@@ -7,8 +7,9 @@
 /*                                                                        */
 /* The controller sends a "scan code" for every key press and release    */
 /* (BIOS default: scan code set 1, translated).  A release is the press   */
-/* code with bit 7 set.  Only the keys of the main block are translated;  */
-/* function keys, cursor keys and the like are ignored.                  */
+/* code with bit 7 set.  Only the keys of the main block are translated,  */
+/* and only to lowercase: Shift is ignored, as are function keys, cursor  */
+/* keys and the like.  Ctrl is tracked only for Ctrl+C.                   */
 
 #include "../kernel/kernel.h"
 #include "x86.h"
@@ -19,16 +20,14 @@
 #define KBD_RESET_CPU	0xfe	/* controller command: pulse the CPU reset line */
 
 #define SC_RELEASE	0x80	/* bit 7 of a scan code: key released */
-#define SC_LSHIFT	0x2a
-#define SC_RSHIFT	0x36
 #define SC_CTRL		0x1d
 #define SC_C		0x2e
 
-/* Characters for scan codes 0x00-0x39, without and with Shift.          */
+/* Characters for scan codes 0x00-0x39.                                  */
 /* 0 = no character.  Enter gives '\r', Backspace '\b'.                  */
 #define NUM_SCAN_CODES	0x3a
 
-static const char normal_map[NUM_SCAN_CODES] = {
+static const char key_map[NUM_SCAN_CODES] = {
 	0,    0x1b, '1', '2', '3', '4', '5', '6',	/* 0x00 Esc 1..6 */
 	'7',  '8',  '9', '0', '-', '=', '\b', '\t',	/* 0x08 */
 	'q',  'w',  'e', 'r', 't', 'y', 'u', 'i',	/* 0x10 */
@@ -39,18 +38,6 @@ static const char normal_map[NUM_SCAN_CODES] = {
 	0,    ' '					/* 0x38 Alt Space */
 };
 
-static const char shift_map[NUM_SCAN_CODES] = {
-	0,    0x1b, '!', '@', '#', '$', '%', '^',
-	'&',  '*',  '(', ')', '_', '+', '\b', '\t',
-	'Q',  'W',  'E', 'R', 'T', 'Y', 'U', 'I',
-	'O',  'P',  '{', '}', '\r', 0,  'A', 'S',
-	'D',  'F',  'G', 'H', 'J', 'K', 'L', ':',
-	'"',  '~',  0,   '|', 'Z', 'X', 'C', 'V',
-	'B',  'N',  'M', '<', '>', '?', 0,   '*',
-	0,    ' '
-};
-
-static int	shift_down;
 static int	ctrl_down;
 
 /* Where key_intr() sends characters; set by the keyboard task with the */
@@ -66,10 +53,6 @@ key_intr(void)
 	int		pressed = !(code & SC_RELEASE);
 	char		c;
 
-	if (key == SC_LSHIFT || key == SC_RSHIFT) {
-		shift_down = pressed;
-		return;
-	}
 	if (key == SC_CTRL) {
 		ctrl_down = pressed;
 		return;
@@ -86,10 +69,7 @@ key_intr(void)
 			;
 	}
 
-	if (shift_down)
-		c = shift_map[key];
-	else
-		c = normal_map[key];
+	c = key_map[key];
 	if (c != 0 && key_dtq_id != 0)
 		sys_ipsnd_dtq(key_dtq_id, c);	/* a full queue drops the key */
 }

@@ -15,25 +15,25 @@
 <text x="122.0" y="84.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00003000</text>
 <rect x="134.0" y="80.0" width="300.0" height="30.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="99.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.start .text .rodata .data</text>
-<text x="122.0" y="114.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00006000</text>
+<text x="122.0" y="114.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00005000</text>
 <rect x="134.0" y="110.0" width="300.0" height="30.0" rx="0" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="129.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.user_text .user_data</text>
-<text x="122.0" y="144.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00006840</text>
+<text x="122.0" y="144.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00005720</text>
 <rect x="134.0" y="140.0" width="300.0" height="46.0" rx="0" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="158.6" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.user_bss   shared_count ...</text>
 <text x="284.0" y="176.8" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">user_stack[17][4 KB]</text>
-<text x="122.0" y="190.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00018000</text>
+<text x="122.0" y="190.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00017000</text>
 <rect x="134.0" y="186.0" width="300.0" height="46.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="204.6" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.bss   idt, tss</text>
 <text x="284.0" y="222.8" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">kernel_stack[17][4 KB]</text>
-<text x="122.0" y="236.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002A000</text>
+<text x="122.0" y="236.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00029000</text>
 <rect x="134.0" y="232.0" width="300.0" height="30.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="251.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">page_dir, low_table[2], lapic_table</text>
 <text x="482.0" y="252.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">paging tables (4 KB aligned)</text>
-<text x="122.0" y="266.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002E000</text>
+<text x="122.0" y="266.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002D000</text>
 <rect x="134.0" y="262.0" width="300.0" height="30.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="281.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">tsk[], semaphore tables etc.</text>
-<text x="122.0" y="296.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002E9E0</text>
+<text x="122.0" y="296.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x0002D480</text>
 <rect x="134.0" y="292.0" width="300.0" height="30.0" rx="0" fill="#ffffff" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="311.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#546e7a">(free)</text>
 <text x="122.0" y="326.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00070000</text>

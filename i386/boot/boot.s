@@ -143,7 +143,7 @@ next_sector:
 		ljmp	$LOAD_SEG, $0
 
 banner:
-		.ascii	"Booting TinyITRON 0.1.0 ..."
+		.ascii	"Booting TinyITRON 0.2.0 ..."
 		.byte	0x0d, 0x0a, 0	# CR, LF, end of string
 
 # --- Boot signature ---------------------------------------------------------#

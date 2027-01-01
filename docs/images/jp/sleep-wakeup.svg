@@ -14,7 +14,7 @@
 <rect x="514.0" y="250.0" width="12.0" height="100.0" rx="2" fill="#0891b2" stroke="#0891b2" stroke-width="1.2"/>
 <rect x="224.0" y="350.0" width="12.0" height="50.0" rx="2" fill="#0891b2" stroke="#0891b2" stroke-width="1.2"/>
 <polyline points="236.0,80.0 514.0,80.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
-<text x="375.0" y="73.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">cre_tsk(3), act_tsk(3)</text>
+<text x="375.0" y="73.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">cre_tsk(3)</text>
 <text x="536.0" y="84.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">(生成されたが、まだ順番が来ない)</text>
 <rect x="110.0" y="120.0" width="600.0" height="250.0" rx="4" fill="none" stroke="#90a4ae" stroke-width="1.2" stroke-dasharray="5 4"/>
 <text x="120.0" y="138.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a" font-weight="bold">繰り返し</text>

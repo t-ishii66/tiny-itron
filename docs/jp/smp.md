@@ -123,7 +123,7 @@ APIC タイマーは、各 CPU に約 8.4 ms ごとに割り込みを入れ、�
 ハンドラ `c_intr_apic_timer()` は EOI を書くだけで、仕事は出口の `switch_task()` がする。
 
 ```
- CPU 0: IRQ 1 → key_intr → ipsnd_dtq → release_wait(4)   switch_request[1] = 1
+ CPU 0: IRQ 1 → key_intr → ipsnd_dtq → make_ready(4)   switch_request[1] = 1
  CPU 1: (アイドルタスク実行中) … APIC タイマー → intr_return → switch_task
         switch_request[1] == 1 → schedule(1) → Task 4
 ```
@@ -178,10 +178,15 @@ CPU はカーネルに入るとすぐにロックを取り、カーネルを出�
 
 ### 5.2 放すのが RESTORE_ALL の直前である理由
 
-ロックを放すと、もう一方の CPU が、いま離れたタスク A のフレームを書き換えられるようになる
-(`release_wait()` がフレームの EAX に戻り値を書く。[kernel.md §6.3](kernel.md#63-戻り値の書き換え))。
-そのため、ESP が A のフレームを指しているうちに放してはいけない。
-`movl %eax, %esp` で次に動かすタスク B のスタックに移った後なら、A のフレームに触れる者はいない。
+`switch_task()` は `tsk[]` と `switch_request[]` を読み書きするので、ロックを持ったまま呼ぶ必要がある。
+その後に残る仕事は、ESP を次のタスクのフレームに移し、レジスタを戻して `iret` することだけである。
+RESTORE_ALL の後はレジスタがすべてタスクの値になるので、もう C の関数 (`kernel_unlock()`) は呼べない。
+そこで、C の関数を呼べる最後の位置、RESTORE_ALL の直前で放す。
+こうすると「カーネルの中ではいつもロックを持っている」という 1 つの規則だけで済み、
+どこまでがロックの内側かを考えなくてよい。
+
+ESP が次のタスクのフレームに移ってから放しても問題はない。そのフレームはそのタスクのカーネルスタック上にあり、
+タスクは生成した CPU でしか動かないので、もう一方の CPU がそこに触れることはない。
 
 ### 5.3 xchgl によるスピンロック
 

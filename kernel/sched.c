@@ -9,15 +9,15 @@
 /* cheap and much easier to follow than list manipulation.  (Production    */
 /* RTOSes use per-priority lists so that selection is O(1).)               */
 /*                                                                        */
-/*              make_ready()             schedule()                        */
-/*   TTS_DMT ────────────────▶ TTS_RDY ─────────────▶ TTS_RUN              */
-/*                               ▲  ◀──────────────────  │                 */
-/*                               │   schedule() picks    │ make_wait()     */
-/*              release_wait()   │   someone else        ▼                 */
-/*              (or make_ready)  └──────────────────── TTS_WAI             */
+/*     cre_tsk                  schedule()                                */
+/*   ──────────▶ TTS_RDY ─────────────────▶ TTS_RUN                       */
+/*   make_ready()   ▲  ◀──────────────────   │                            */
+/*                  │  schedule() picks      │ make_wait()                */
+/*                  │  someone else          ▼                            */
+/*     make_ready() └────────────────────── TTS_WAI                       */
 /*                                                                        */
-/* Timeouts work the same way: there is no timeout queue, only            */
-/* tsk[].lefttmo, which sched_tick() counts down once per PIT tick.       */
+/* Timed waits (only dly_tsk here) work the same way: there is no timeout */
+/* queue, only tsk[].lefttmo, which sched_tick() counts down each tick.   */
 
 #include "kernel.h"
 
@@ -55,31 +55,24 @@ make_ready(ID tskid)
 	request_switch();
 }
 
-/* make_wait -- the task stops running until release_wait() (or, for a  */
-/* timed wait, until tmout ticks have passed).  It is placed at the tail */
-/* of the wait queue it joins; tskwait and wobjid say which one (e.g.    */
-/* TTW_SEM and semaphore 1).                                             */
-/* tmout: a number of ticks (> 0), or TMO_FEVR to wait without limit.    */
+/* make_wait -- the task stops running until another task (or the tick  */
+/* for dly_tsk) makes it ready again.  It is placed at the tail of the   */
+/* wait queue it joins; tskwait and wobjid say which one (e.g. TTW_SEM   */
+/* and semaphore 1).                                                     */
+/*                                                                       */
+/* The service that calls make_wait still returns E_OK at once, and     */
+/* c_intr_syscall stores that in the task's saved EAX.  Every wait in    */
+/* this kernel ends normally, so that E_OK is also the right result when */
+/* the task runs again: nothing has to rewrite it.                       */
 void
-make_wait(ID tskid, UINT tskwait, ID wobjid, TMO tmout)
+make_wait(ID tskid, UINT tskwait, ID wobjid)
 {
 	order_counter++;
 	tsk[tskid].tskstat = TTS_WAI;
 	tsk[tskid].tskwait = tskwait;
 	tsk[tskid].wobjid = wobjid;
-	tsk[tskid].lefttmo = tmout;
 	tsk[tskid].order = order_counter;
 	request_switch();
-}
-
-/* release_wait -- end a task's wait.  ercd becomes the return value of  */
-/* the service call it was waiting in: proc_set_return() overwrites EAX */
-/* in its saved frame, which RESTORE_ALL loads when it runs again.       */
-void
-release_wait(ID tskid, ER ercd)
-{
-	proc_set_return(tskid, ercd);
-	make_ready(tskid);
 }
 
 /* first_waiter -- the head of a wait queue: of the tasks waiting for   */
@@ -103,24 +96,18 @@ first_waiter(UINT tskwait, ID wobjid)
 }
 
 /* sched_tick -- called by the PIT interrupt (HZ times a second).        */
-/* Every timed wait loses one tick; a wait that reaches 0 ends.  For     */
-/* dly_tsk reaching the time is the normal end (E_OK); for any other    */
-/* wait it means the awaited event never came (E_TMOUT).                */
+/* Every task in dly_tsk loses one tick; when none is left, it is ready. */
 void
 sched_tick(void)
 {
 	ID	id;
 
 	for (id = 1; id <= MAX_TSKID; id++) {
-		if (tsk[id].tskstat != TTS_WAI || tsk[id].lefttmo == TMO_FEVR)
+		if (tsk[id].tskstat != TTS_WAI || tsk[id].tskwait != TTW_DLY)
 			continue;
 		tsk[id].lefttmo--;
-		if (tsk[id].lefttmo > 0)
-			continue;
-		if (tsk[id].tskwait == TTW_DLY)
-			release_wait(id, E_OK);
-		else
-			release_wait(id, E_TMOUT);
+		if (tsk[id].lefttmo == 0)
+			make_ready(id);
 	}
 }
 

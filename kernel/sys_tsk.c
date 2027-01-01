@@ -5,14 +5,15 @@
 /*   - IDs, packets and states are assumed valid: no E_ID / E_PAR /       */
 /*     E_OBJ / E_NOEXS / E_QOVR checks.                                   */
 /*   - TSK_SELF is not accepted.                                          */
-/*   - act_tsk on a task that is not dormant is ignored (activation       */
-/*     requests are not queued).                                          */
+/*   - cre_tsk always starts the task (as if TA_ACT were given): there    */
+/*     is no dormant state and no act_tsk.                                */
 /*   - A task must never return from its function (ext_tsk is not         */
 /*     implemented).                                                      */
 
 #include "kernel.h"
 
-/* cre_tsk -- create task tskid.  It runs on the CPU that creates it.    */
+/* cre_tsk -- create task tskid and make it ready.  It runs on the CPU   */
+/* that creates it.                                                      */
 ER
 sys_cre_tsk(ID tskid, const T_CTSK *pk_ctsk)
 {
@@ -20,20 +21,7 @@ sys_cre_tsk(ID tskid, const T_CTSK *pk_ctsk)
 	tsk[tskid].cpu = cpu_id();
 	tsk[tskid].wupcnt = 0;
 	proc_setup(tskid, pk_ctsk);	/* stacks and first register frame */
-
-	if (pk_ctsk->tskatr & TA_ACT)
-		make_ready(tskid);
-	else
-		tsk[tskid].tskstat = TTS_DMT;
-	return E_OK;
-}
-
-/* act_tsk -- start a dormant task. */
-ER
-sys_act_tsk(ID tskid)
-{
-	if (tsk[tskid].tskstat == TTS_DMT)
-		make_ready(tskid);
+	make_ready(tskid);
 	return E_OK;
 }
 
@@ -53,7 +41,7 @@ sys_slp_tsk(void)
 		tsk[me].wupcnt--;
 		return E_OK;
 	}
-	make_wait(me, TTW_SLP, 0, TMO_FEVR);
+	make_wait(me, TTW_SLP, 0);
 	return E_OK;
 }
 
@@ -74,8 +62,11 @@ sys_wup_tsk(ID tskid)
 ER
 sys_dly_tsk(RELTIM dlytim)
 {
+	ID	me = running_task();
+
 	if (dlytim == 0)
 		return E_OK;
-	make_wait(running_task(), TTW_DLY, 0, dlytim);
+	make_wait(me, TTW_DLY, 0);
+	tsk[me].lefttmo = dlytim;
 	return E_OK;
 }

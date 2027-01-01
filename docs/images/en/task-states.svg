@@ -1,12 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="310" viewBox="0 0 840 310" xml:space="preserve" style="white-space: pre">
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="310" viewBox="0 0 900 310" xml:space="preserve" style="white-space: pre">
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
 <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
 </defs>
-<rect width="840" height="310" fill="#ffffff"/>
-<rect x="20.0" y="50.0" width="150.0" height="56.0" rx="28" fill="#ffffff" stroke="#263238" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="95.0" y="73.2" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">TTS_DMT</text>
-<text x="95.0" y="92.8" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#263238">dormant</text>
+<rect width="900" height="310" fill="#ffffff"/>
 <rect x="360.0" y="50.0" width="150.0" height="56.0" rx="28" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>
 <text x="435.0" y="73.2" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">TTS_RDY</text>
 <text x="435.0" y="92.8" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#263238">ready</text>
@@ -16,17 +13,17 @@
 <rect x="650.0" y="230.0" width="150.0" height="56.0" rx="28" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
 <text x="725.0" y="253.2" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#263238" font-weight="bold">TTS_WAI</text>
 <text x="725.0" y="272.8" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" text-anchor="middle" fill="#263238">waiting</text>
-<polyline points="170.0,78.0 360.0,78.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
-<text x="265.0" y="66.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">act_tsk / cre_tsk(TA_ACT)</text>
-<text x="265.0" y="96.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">make_ready()</text>
+<polyline points="200.0,78.0 360.0,78.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="280.0" y="66.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">cre_tsk</text>
+<text x="280.0" y="96.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="middle" fill="#546e7a">make_ready()</text>
 <polyline points="510.0,66.0 650.0,66.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
 <text x="580.0" y="59.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">schedule()</text>
 <polyline points="650.0,92.0 510.0,92.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
 <text x="580.0" y="109.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#546e7a">another task chosen</text>
 <polyline points="725.0,106.0 725.0,230.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
-<text x="737.0" y="160.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">slp_tsk etc.</text>
+<text x="737.0" y="160.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">slp_tsk, wai_sem etc.</text>
 <text x="737.0" y="176.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" fill="#546e7a">make_wait()</text>
 <polyline points="650.0,258.0 435.0,258.0 435.0,106.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
-<text x="445.0" y="190.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">wup_tsk etc.</text>
+<text x="445.0" y="190.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">wup_tsk, sig_sem etc.</text>
 <text x="445.0" y="206.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="11" text-anchor="start" fill="#546e7a">make_ready()</text>
 </svg>

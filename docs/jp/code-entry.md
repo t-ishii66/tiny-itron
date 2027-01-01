@@ -7,8 +7,8 @@
 |---|---:|---|
 | `i386/interrupt.h` | 40 | `struct pt_regs` (保存したレジスタの並び)、ベクタ番号、`HZ` |
 | `i386/intr.s` | 198 | `SAVE_ALL` / `RESTORE_ALL`、割り込みの入口、共通の出口 `intr_return`、`start_task` |
-| `i386/interrupt.c` (後半) | 約 80 | C のハンドラ `c_intr_irq0` / `c_intr_irq1` / `c_intr_syscall` / `c_intr_fault` / `c_intr_unexpected` |
-| `i386/proc.c` / `proc.h` | 134 / 9 | タスクのスタック、最初のフレーム、`switch_task()`、`run_first_task()` |
+| `i386/interrupt.c` (後半) | 約 70 | C のハンドラ `c_intr_irq0` / `c_intr_irq1` / `c_intr_syscall` / `c_intr_fault` / `c_intr_unexpected` |
+| `i386/proc.c` / `proc.h` | 123 / 9 | タスクのスタック、最初のフレーム、`switch_task()`、`run_first_task()` |
 
 `interrupt.c` の前半 (IDT・TSS・PIC・PIT の初期化) は [code-init.md](code-init.md) で読む。
 APIC タイマーの C ハンドラ `c_intr_apic_timer()` とカーネルロックは smp.c にあり、[code-smp.md](code-smp.md) で読む。
@@ -257,9 +257,10 @@ intr_resume:
 | `RESTORE_ALL` | ES〜EAX を取り出す。ESP = B の T-0x14 |
 | `iret` | EIP、CS、EFLAGS を取り出す。CS の RPL が 3 なので、続けて ESP、SS も取り出す。Ring 3 の B が、止まった場所から動き出す |
 
-- ロックを放すのは、ESP が B のスタックに移った**後**でなければならない。放した瞬間から、もう一方の CPU が
-  A のフレームの EAX を書き換えうるからである (`proc_set_return()`、§4.5。理由の詳細は
-  [smp.md §5.2](smp.md#52-放すのが-restore_all-の直前である理由))。B のフレームは B が動いている CPU 以外は触らない
+- ロックを放すのは、カーネルの仕事の一番最後である。`switch_task()` が B を選ぶところまで、カーネルデータ (`tsk[]`、`switch_request[]`) を
+  読み書きする処理はすべてロックの中で済んでいる。放した後に残るのは、B のフレームからレジスタを取り出すことだけである ([smp.md](smp.md))
+- ESP はすでに B のフレームの上にあり、`call` が積む戻りアドレスはフレームより下の空いた場所に入る。
+  A のフレームも B のフレームも、そのタスクが載っている CPU (この CPU) 以外は触らないので、ロックを放した後にもう一方の CPU に書き換えられることはない
 - `iret` が取り出す EFLAGS は IF = 1 なので、ここで初めてこの CPU に割り込みが届くようになる
 - `iret` の後、カーネルスタックは空になる (ESP は B のユーザースタック)。次に B が割り込まれると、CPU は
   TSS の `esp0` = B の T からまた同じ位置にフレームを作る
@@ -362,7 +363,7 @@ c_intr_irq0(void)
 	timer_ticks++;
 	sched_tick();
 
-	video_write_dec_at(3, 21, timer_ticks, 10, 0x0b);
+	video_write_dec_at(2, 16, timer_ticks, 10, 0x07);
 
 	outb(PIC_MASTER_CMD, PIC_EOI);
 }
@@ -371,9 +372,9 @@ c_intr_irq0(void)
 PIT の IRQ 0 (1/60 秒ごと) で `intr_irq0` から呼ばれる。PIC は IRQ を CPU 0 にしか配らないので、この関数も CPU 0 だけで動く。
 
 - `timer_ticks` は起動からの IRQ 0 の回数である (.bss なので 0 から始まる)。GDB で見るための変数で、カーネルの動作には使わない
-- `sched_tick()` (kernel/sched.c、[code-kernel.md](code-kernel.md)) が時間待ちのタスクの残りティックを 1 減らし、
-  0 になったタスクの待ちを解く。解けたタスクが CPU 1 のものでも、`switch_request[]` は両方の CPU に立つ
-- `video_write_dec_at(3, 21, ...)` は、デモの画面の「Timer tick =」の行 (0 から数えて行 3、列 21 から 10 桁の右詰め、属性 0x0b = 黒地に明るい水色) に
+- `sched_tick()` (kernel/sched.c、[code-kernel.md](code-kernel.md)) が `dly_tsk` で待っているタスクの残りティックを 1 減らし、
+  0 になったタスクを `make_ready()` で実行可能にする。そのタスクが CPU 1 のものでも、`switch_request[]` は両方の CPU に立つ
+- `video_write_dec_at(2, 16, ...)` は、デモの画面の「Timer tick =」の行 (0 から数えて行 2、列 16 から 10 桁の右詰め、属性 0x07 = 黒地に明るい灰色) に
   ティック数を書く。ラベルはデモのタスク (user.c) が描くが、数字は v0.0.1 と同じく毎ティック変わるようにここで書く
 - 最後にマスタ PIC のコマンドポート 0x20 へ EOI (0x20) を書く。これを送るまで PIC は次の IRQ 0 を渡さない
   ([interrupt.md §4.2](interrupt.md#42-eoi))。EOI を送っても、IF = 0 なので次の IRQ は `iret` の後まで届かない
@@ -411,8 +412,8 @@ c_intr_syscall(struct pt_regs *regs)
 - 戻り値は、同じフレームの `eax` の位置 (T-0x18) に書く。`RESTORE_ALL` の `popl %eax` がそれをユーザーの EAX に入れ、
   `call_kernel()` の `"=a"(ret)` が受け取る。EBX〜EDI は書き換えないので、ユーザーには呼ぶ前と同じ値が戻る
 - `slp_tsk()` のように待ちに入るサービスでも、`sys_slp_tsk()` はその場で `E_OK` を返し、ここで書かれる。
-  待ちの終わり方で戻り値を変えるときは、後で `proc_set_return()` (§4.5) が同じ位置を書き直す
-  ([interrupt.md §11.4](interrupt.md#114-システムコールの戻り値と待ち))
+  このカーネルの待ちはタイムアウトも強制解除もなく、すべて正常に終わるので、タスクが再開したときに返す値もこの `E_OK` のままでよい。
+  後から戻り値を書き直す処理はない (`make_wait()` のコメント、[code-kernel.md](code-kernel.md)、[interrupt.md](interrupt.md))
 
 ### 3.5 halt_forever
 
@@ -603,8 +604,8 @@ switch_task(struct pt_regs *frame)
 6. `new` のフレームのアドレスを返す。`intr_return` がそれを ESP に入れる
 
 どのタスクのフレームも必ず自分の T-0x38 にできる (割り込みは常に Ring 3 で受け、入れ子にならない) ので、
-実際には `kern_esp` の値はタスクごとに一定である (例: [debug.md §3.1](debug.md#31-主な変数) の `kern_esp = 108776` = 0x1A8E8 は、
-この版のビルドでの `kernel_stack_top(1)` - 0x38)。それでも場所を記録して使うのは、「フレームがどこにあるか」を
+実際には `kern_esp` の値はタスクごとに一定である (例: いまのビルドでは `kernel_stack[]` が 0x17920 から始まるので、Task 1 の `kern_esp` は
+常に `kernel_stack_top(1)` - 0x38 = 0x19920 - 0x38 = 0x198E8。GDB での見方は [debug.md](debug.md))。それでも場所を記録して使うのは、「フレームがどこにあるか」を
 コードから追えるようにするためであり、入れ子の割り込みなどでフレームの位置が変わる設計にしても同じ手順で動くからである。
 
 ### 4.4 run_first_task と proc.h
@@ -634,26 +635,6 @@ proc.h が宣言するのはこの関数だけで、`main()` (CPU 0) と `ap_mai
   この関数も戻らない。ロックは `start_task` → `intr_resume` で放される
 - `make_ready()` が立てた `switch_request[cpu]` はここでは 0 に戻さない。そのため、最初の割り込みの出口で一度 `schedule()` が呼ばれるが、
   同じタスクが選ばれるだけである
-
-### 4.5 proc_set_return
-
-```c
-void
-proc_set_return(ID tskid, ER ercd)
-{
-	struct pt_regs	*frame = (struct pt_regs *)tsk[tskid].kern_esp;
-
-	frame->eax = ercd;
-}
-```
-
-待っているタスクのフレームの `eax` を `ercd` に書き換える。呼ぶのは `release_wait()` (kernel/sched.c) だけで、待ちが解けたときの
-サービスコールの戻り値 (`E_OK`、`E_TMOUT` など) を決める ([kernel.md §6.3](kernel.md#63-戻り値の書き換え))。
-
-- 待っているタスクは実行中ではないので、`tsk[tskid].kern_esp` は有効なフレームを指している。タスクが次に選ばれると、
-  `RESTORE_ALL` がこの値を EAX に入れ、タスクはサービスコールからその値で戻る
-- もう一方の CPU のタスクのフレームを書くこともある (例: CPU 0 の `sched_tick()` が CPU 1 の Task 2 の `dly_tsk` を終わらせる)。
-  そのタスクの CPU はロックを放す前に別のタスクのスタックへ移っているので (§2.8)、書いている間に誰かがこのフレームを使うことはない
 
 ---
 

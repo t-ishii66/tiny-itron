@@ -25,7 +25,15 @@
 static int cur_row;
 static int cur_col;
 
+/* The VGA card's CRT controller is reached through two I/O ports:      */
+/* write a register number to 0x3D4, then its value to 0x3D5.           */
+#define CRTC_INDEX	0x3d4
+#define CRTC_DATA	0x3d5
+#define CRTC_CURSOR_START 0x0a	/* bit 5 = 1: hide the blinking cursor */
+
 /* video_init -- clear the screen and start printing at the top left.    */
+/* The demo draws its own '_' marker, so the hardware cursor (left by   */
+/* the BIOS at the last boot message) is hidden.                        */
 void
 video_init(void)
 {
@@ -35,6 +43,8 @@ video_init(void)
 		VGA_TEXT[i] = (ATTR_GREEN << 8) | ' ';
 	cur_row = 0;
 	cur_col = 0;
+	outb(CRTC_INDEX, CRTC_CURSOR_START);
+	outb(CRTC_DATA, 0x20);
 }
 
 /* scroll_up -- move rows 1..24 up to rows 0..23 and blank row 24.       */
@@ -73,19 +83,19 @@ video_putc(char c)
 	}
 }
 
-/* put_number -- print n in the given base (10 or 16).                   */
+/* put_hex -- print n in hexadecimal.                                    */
 /* Digits come out least significant first, so they are collected in    */
-/* buf and printed in reverse.  32 bits need at most 10 decimal digits.  */
+/* buf and printed in reverse.  32 bits need at most 8 hex digits.       */
 static void
-put_number(unsigned long n, unsigned int base)
+put_hex(unsigned long n)
 {
-	char	buf[10];
+	char	buf[8];
 	int	len = 0;
 
 	do {
-		buf[len] = "0123456789abcdef"[n % base];
+		buf[len] = "0123456789abcdef"[n % 16];
 		len++;
-		n = n / base;
+		n = n / 16;
 	} while (n != 0);
 
 	while (len > 0) {
@@ -94,44 +104,21 @@ put_number(unsigned long n, unsigned int base)
 	}
 }
 
-/* printk -- minimal printf for the kernel.                              */
-/* Supported conversions: %s %c %d %x and %% (no width or flags).        */
+/* printk -- minimal printf for the kernel's fault messages.             */
+/* The only conversion is %x (no width or flags): enough to show the    */
+/* addresses and error codes of an exception.                            */
 void
 printk(const char *fmt, ...)
 {
 	va_list		ap;
-	const char	*s;
-	long		d;
 
 	va_start(ap, fmt);
 	for (; *fmt != '\0'; fmt++) {
-		if (*fmt != '%') {
+		if (fmt[0] == '%' && fmt[1] == 'x') {
+			put_hex(va_arg(ap, unsigned long));
+			fmt++;
+		} else {
 			video_putc(*fmt);
-			continue;
-		}
-		fmt++;
-		switch (*fmt) {
-		case 's':
-			for (s = va_arg(ap, const char *); *s != '\0'; s++)
-				video_putc(*s);
-			break;
-		case 'c':
-			video_putc((char)va_arg(ap, int));
-			break;
-		case 'd':
-			d = va_arg(ap, long);
-			if (d < 0) {
-				video_putc('-');
-				d = -d;
-			}
-			put_number((unsigned long)d, 10);
-			break;
-		case 'x':
-			put_number(va_arg(ap, unsigned long), 16);
-			break;
-		default:		/* "%%" and unknown conversions */
-			video_putc(*fmt);
-			break;
 		}
 	}
 	va_end(ap);
@@ -146,42 +133,13 @@ video_write_at(int row, int col, const char *s, unsigned char attr)
 		VGA_TEXT[row * VGA_COLS + col] = (attr << 8) | (unsigned char)*s;
 }
 
-/* video_fill_at -- write count copies of c at (row, col). */
-void
-video_fill_at(int row, int col, int count, char c, unsigned char attr)
-{
-	int	i;
-
-	for (i = 0; i < count && col + i < VGA_COLS; i++)
-		VGA_TEXT[row * VGA_COLS + col + i] = (attr << 8) | (unsigned char)c;
-}
-
-/* video_set_cursor -- move the blinking hardware cursor to (row, col).  */
-/* The cursor belongs to the VGA card's CRT controller, reached through  */
-/* two I/O ports: write a register number to 0x3D4, then its value to    */
-/* 0x3D5.  Registers 0x0E / 0x0F hold the high / low byte of the cell    */
-/* index (row * 80 + col).                                               */
-#define CRTC_INDEX	0x3d4
-#define CRTC_DATA	0x3d5
-
-void
-video_set_cursor(int row, int col)
-{
-	unsigned short	pos = row * VGA_COLS + col;
-
-	outb(CRTC_INDEX, 0x0e);
-	outb(CRTC_DATA, pos >> 8);
-	outb(CRTC_INDEX, 0x0f);
-	outb(CRTC_DATA, pos & 0xff);
-}
-
 /* video_write_dec_at -- write n in decimal, right-justified in width    */
 /* columns (padded with spaces on the left), at (row, col).              */
 void
 video_write_dec_at(int row, int col, unsigned long n, int width,
 		   unsigned char attr)
 {
-	char	buf[11];		/* 10 digits + '\0' */
+	char	buf[10];		/* 32 bits: at most 10 digits */
 	int	len = 0;
 	int	i;
 

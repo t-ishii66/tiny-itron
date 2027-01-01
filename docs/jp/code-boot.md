@@ -34,7 +34,7 @@ all:
 kernel/Makefile と lib/Makefile は同じ形で、違うのは `OBJS` と `HEADERS` の範囲だけである。
 
 ```make
-OBJS    = syscall.o sched.o sys_tsk.o sys_sem.o sys_dtq.o sys_mbf.o user.o
+OBJS    = syscall.o sched.o sys_tsk.o sys_sem.o sys_dtq.o user.o
 
 libkernel.a: $(OBJS)
 	rm -f $@
@@ -104,7 +104,7 @@ kernel: $(OBJS) $(LIBS) kernel.ld
 - **カーネル**: `ld` が 9 個の .o と 2 つのライブラリを kernel.ld に従ってリンクし、`_kernel` (ELF、シンボル付き、GDB 用) を作る。
   `objcopy -O binary` は、メモリに読み込まれ中身を持つセクションだけをアドレス順に書き出して `kernel` を作る。先頭のバイトが 0x3000 に置かれる前提のバイト列である (`.debug_*` は入らない)
 - **大きさの検査**: `kernel` が `KERNEL_MAX` を超えたら `kernel` を消して失敗する。消すのは、次の `make` で規則をもう一度走らせるためである。
-  レシピの中のシェル変数は `$$` と書く (`$` 1 つだと make の変数として展開される)。いまの `kernel` は約 15 KB である
+  レシピの中のシェル変数は `$$` と書く (`$` 1 つだと make の変数として展開される)。いまの `kernel` は約 10 KB である
 - **イメージ**: `cat` が `boot/boot` と `kernel` をつなげて `i386` を作る。2 セクタ目以降がカーネルになる
 - `$(LIBS)` を `$(OBJS)` の後ろに置くのは、ld がアーカイブからは「それまでに参照されて未定義のシンボル」を含むメンバーだけを取り出すからである。
   `user.o` は `main.o` が `first_task` を参照するので取り込まれ、`user.o` が呼ぶ `print_at` などは後ろの `libc.a` から取り出される
@@ -166,7 +166,7 @@ Ring 3 のタスクが触ってよいものを、4 KB 境界で始まり 4 KB �
 - `*(.bss.user_stack)` は proc.c の `user_stack[]` を拾う。proc.c が `__attribute__((section(".bss.user_stack")))` でこの名前を付けている。名前が `.bss.` で始まるので GCC は中身なしのセクションにする
 - `__bss_start` を `.user_bss` の先頭に置くので、start.s の 1 回のクリア (§5.5) でユーザー側とカーネル側の .bss が両方消える
 - これらのシンボルは C からは `extern char __user_start[];` のように配列として宣言し、アドレスとして使う
-- いまのビルドでは区間は 0x6000〜0x18000 で、大部分は `user_stack[]` (17 × 4 KB = 68 KB) である
+- いまのビルドでは区間は 0x5000〜0x17000 で、大部分は `user_stack[]` (17 × 4 KB = 68 KB) である
 
 ### 2.3 .bss と捨てるセクション
 
@@ -184,7 +184,7 @@ Ring 3 のタスクが触ってよいものを、4 KB 境界で始まり 4 KB �
   `COMMON` は `-fcommon` のときの初期値なしグローバル変数の入れ物で、いまの GCC の既定 (`-fno-common`) では空である
 - `/DISCARD/` は出力しない。`.comment` はコンパイラのバージョン文字列、`.note*` は GNU-stack などの注記、`.eh_frame` は巻き戻し用の表である
 - .bss を最後に置くのは、`objcopy -O binary` が中身を持つ最後のセクション (いまは `.user_data`) までしか書かないからである。
-  そのため `kernel` (約 15 KB) は .bss まで含めた全体 (約 180 KB) よりずっと小さく、0 で埋めるのは start.s の仕事になる
+  そのため `kernel` (約 10 KB) は .bss まで含めた全体 (約 170 KB) よりずっと小さく、0 で埋めるのは start.s の仕事になる
 
 ---
 
@@ -377,7 +377,7 @@ next_sector:
 ```asm
 		ljmp	$LOAD_SEG, $0
 banner:
-		.ascii	"Booting TinyITRON 0.1.0 ..."
+		.ascii	"Booting TinyITRON 0.2.0 ..."
 		.byte	0x0d, 0x0a, 0
 		.org	510
 		.word	0xaa55
@@ -506,7 +506,7 @@ cpu_num:	.long	0
 - CPU 1 は .bss をクリアしない。CPU 0 が初期化して使っている最中の変数 (`tsk[]` など) を消してしまうからである。ESP = 0x770000 にして `ap_main()` を呼ぶ。戻った場合は次の `halt` に落ちる
 - `hlt` は割り込みが来ると次の命令に進むので、`jmp halt` でまた止める
 - `cpu_num` は初期値 0 の 4 バイト変数で、`.start` の中、つまり `kernel` の中身にある。CPU 0 が最初に読むときは、フロッピーから読んだ 0 が必ず入っている。
-  C の普通のグローバル変数にすると .bss に入り、§5.4 の時点ではまだクリアされていないので値が決まらない ([boot.md §4.5](boot.md#45-bss-のクリアと-cpu-の判定))。smp.c は `extern int cpu_num;` として書く
+  C の普通のグローバル変数にすると .bss に入り、§5.4 の時点ではまだクリアされていないので値が決まらない ([boot.md §4.5](boot.md#45-bss-のクリアと-cpu-の判定))。smp.c は `extern volatile int cpu_num;` として書く
 
 ### 5.7 GDT と gdt_desc
 

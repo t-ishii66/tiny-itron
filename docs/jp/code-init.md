@@ -5,9 +5,9 @@ start.s から呼ばれた `main()` (CPU 0) と `ap_main()` (CPU 1) が、画面
 
 | ファイル | 行数 | 役割 |
 |---|---:|---|
-| `i386/main.c` | 98 | `main()` (CPU 0)、`ap_main()` (CPU 1)、`create_task()` |
+| `i386/main.c` | 95 | `main()` (CPU 0)、`ap_main()` (CPU 1)、`create_task()` |
 | `i386/x86.h` | 33 | GDT のセレクタの値、`inb` / `outb` |
-| `i386/video.c` / `video.h` | 202 / 19 | VGA テキスト画面への出力、`printk` |
+| `i386/video.c` / `video.h` | 160 / 17 | VGA テキスト画面への出力、`printk` |
 | `i386/page.c` / `page.h` | 106 / 10 | ページテーブルの作成とページングの有効化 |
 | `i386/interrupt.c` (前半) | 1〜237 行 | IDT・TSS・PIC・PIT の初期化 |
 
@@ -25,9 +25,6 @@ int
 main(void)
 {
 	video_init();
-	printk("TinyITRON/386 for PC/AT (SMP)\n");
-	printk("Copyright (c) 2000-2026 by t-ishii66. All rights reserved.\n");
-	printk("\n");
 
 	paging_init();
 	paging_enable();
@@ -65,7 +62,7 @@ start.s の `call main` から入ったときの CPU 0 の状態は次のとお�
 
 | 行 | 何をするか | 節 |
 |---|---|---|
-| `video_init()`、`printk()` | 画面を消し、バナーを出す | §3 |
+| `video_init()` | 画面を消し、カーソルを隠す | §3 |
 | `paging_init()`、`paging_enable()` | ページテーブルを作り、ページングを有効にする | §4 |
 | `idt_init()`、`idt_load()` | IDT を埋め、CPU に読み込ませる | §5 |
 | `tss_init(0)` | CPU 0 の TSS を作り、GDT に登録し、Task Register に読み込む | §6 |
@@ -171,11 +168,15 @@ static int cur_col;
 - `VGA_TEXT` は物理アドレス 0xB8000 を 16 ビットのセルの配列として使うポインタである。ページングは恒等マッピング (§4) なので、ページングの前後で同じアドレスが使える。
   `volatile` は、書いた値を後で読まないので、コンパイラが書き込みを省いてしまわないための印である
 - 0xB8000、80、25 はハードウェア (BIOS が設定したテキストモード 3) の決まりである。`ATTR_GREEN` (黒地に緑) は `printk` 用に選んだ色である
-- `cur_row` / `cur_col` は、次に `printk` が書く位置である。画面のカーソル (点滅する下線) とは別物で、それは `video_set_cursor` (§3.5) が動かす
+- `cur_row` / `cur_col` は、次に `printk` が書く位置である。画面のカーソル (点滅する下線) とは別物で、そちらは `video_init` が消す (§3.2)
 
 ### 3.2 video_init
 
 ```c
+#define CRTC_INDEX	0x3d4
+#define CRTC_DATA	0x3d5
+#define CRTC_CURSOR_START 0x0a
+
 void
 video_init(void)
 {
@@ -184,11 +185,17 @@ video_init(void)
 		VGA_TEXT[i] = (ATTR_GREEN << 8) | ' ';
 	cur_row = 0;
 	cur_col = 0;
+	outb(CRTC_INDEX, CRTC_CURSOR_START);
+	outb(CRTC_DATA, 0x20);
 }
 ```
 
 2000 個のセルすべてに「属性 0x02 の空白」を書いて画面を消し、`printk` の位置を左上に戻す。BIOS のメッセージと boot.s のバナーはここで消える。
-`main()` が最初にこれを呼ぶのは、このあとの `printk` が使えるようにするためである。もう 1 か所の呼び出し元は拡張サービス `clear_screen` (kernel/syscall.c) で、Task 1 が起動直後に呼ぶので、`main()` のバナーもすぐに消える。
+呼び出し元は `main()` の先頭の 1 か所だけである。起動時のバナーは出さない。画面の固定の部分を描くのは Task 1 (`draw_screen`、[code-demo.md](code-demo.md)) である。
+
+- 最後の 2 行は画面のカーソル (点滅する下線) を消す。カーソルは VGA カードの CRT コントローラが描き、I/O ポート 0x3D4 にレジスタ番号を書いてから 0x3D5 に値を書く、という 2 段の手順で設定する。ポート番号とレジスタ番号は VGA ハードウェアの決まりである
+- レジスタ 0x0A (Cursor Start) のビット 5 が 1 だとカーソルを描かない。0x20 はそのビットだけを立てた値である (下位 5 ビットの開始走査線は、描かないので 0 でよい)
+- 消すのは、BIOS が最後のメッセージの位置にカーソルを残していて、それが画面の途中で点滅し続けるからである。入力位置はデモが自分で `_` を描いて示す
 
 ### 3.3 video_putc と scroll_up
 
@@ -229,18 +236,18 @@ video_putc(char c)
 - 最後の行を越えたら `scroll_up` で画面全体を 1 行上へずらす。行 1〜24 のセルを 80 個前 (1 行上) へコピーし、行 24 を空白で埋める
 - `(unsigned char)c` のキャストは、0x80 以上の文字が負の `char` として符号拡張され、上位バイト (属性) を壊すのを防ぐ
 
-### 3.4 printk と put_number
+### 3.4 printk と put_hex
 
 ```c
 static void
-put_number(unsigned long n, unsigned int base)
+put_hex(unsigned long n)
 {
-	char	buf[10];
+	char	buf[8];
 	int	len = 0;
 	do {
-		buf[len] = "0123456789abcdef"[n % base];
+		buf[len] = "0123456789abcdef"[n % 16];
 		len++;
-		n = n / base;
+		n = n / 16;
 	} while (n != 0);
 	while (len > 0) {
 		len--;
@@ -249,7 +256,7 @@ put_number(unsigned long n, unsigned int base)
 }
 ```
 
-`n % base` で最下位の桁から求め、`buf` にためてから逆順に出す。`buf` が 10 文字なのは、32 ビットの最大値 4294967295 が 10 進で 10 桁だからである (16 進なら 8 桁)。
+`n % 16` で最下位の桁から求め、`buf` にためてから逆順に出す。`buf` が 8 文字なのは、32 ビットの最大値 0xFFFFFFFF が 16 進で 8 桁だからである。
 `do ... while` にしているので、`n` = 0 でも "0" が 1 文字出る。
 
 ```c
@@ -257,48 +264,30 @@ void
 printk(const char *fmt, ...)
 {
 	va_list		ap;
-	const char	*s;
-	long		d;
 	va_start(ap, fmt);
 	for (; *fmt != '\0'; fmt++) {
-		if (*fmt != '%') {
+		if (fmt[0] == '%' && fmt[1] == 'x') {
+			put_hex(va_arg(ap, unsigned long));
+			fmt++;
+		} else {
 			video_putc(*fmt);
-			continue;
-		}
-		fmt++;
-		switch (*fmt) {
-		case 's':
-			...
-		case 'd':
-			d = va_arg(ap, long);
-			if (d < 0) {
-				video_putc('-');
-				d = -d;
-			}
-			put_number((unsigned long)d, 10);
-			break;
-		case 'x':
-			put_number(va_arg(ap, unsigned long), 16);
-			break;
-		default:
-			video_putc(*fmt);
-			break;
 		}
 	}
 	va_end(ap);
 }
 ```
 
-カーネル用の最小の `printf` である。`%s` (文字列を 1 文字ずつ `video_putc`)、`%c`、`%d`、`%x`、`%%` だけを扱い、幅やフラグは扱わない。
+カーネル用の最小の `printf` で、変換は `%x` だけである。幅やフラグは扱わない。
 
+- `%x` を見つけたら次の引数を `put_hex` で出し、`fmt++` で `x` を読み飛ばす (ループの `fmt++` と合わせて 2 文字進む)。それ以外の文字は、`%` も含めてそのまま出す
+- `fmt[0]` が `%` のときだけ `fmt[1]` を読むので、文字列が `%` で終わっても、読むのは終わりの `'\0'` までである
 - 可変長引数は `<stdarg.h>` の `va_start` / `va_arg` / `va_end` で読む。`-ffreestanding` でもコンパイラ付属のこのヘッダは使える ([code-boot.md](code-boot.md))
-- `%d` は `long` で読む。i386 では `int` と `long` がどちらも 32 ビットなので、`int` を渡してもそのまま読める
-- 未知の変換文字と `%%` は、その文字をそのまま出す (`default`)
-- 呼び出し元は `main()` のバナーと、例外で止まるときのメッセージ (`c_intr_fault` / `c_intr_unexpected`、[code-entry.md](code-entry.md)) だけである。`main()` の呼び出しは CPU 1 が動き出す前なので、画面を取り合う相手はいない
+- 呼び出し元は、例外で止まるときのメッセージ (`c_intr_fault` / `c_intr_unexpected`、[code-entry.md](code-entry.md)) だけである。出したいのはアドレスとエラーコードなので `%x` で足りる
 
 ### 3.5 位置を指定して書く関数
 
-残りの 4 つは、タスクが拡張サービス (`print_at` など、[demo.md §4.2](demo.md#42-拡張サービス)) で画面に書くための関数で、kernel/syscall.c から呼ばれる ([code-ipc.md](code-ipc.md))。`printk` の位置 (`cur_row` / `cur_col`) は動かさない。
+残りの 2 つは、位置を決めて画面に書く関数である。`printk` の位置 (`cur_row` / `cur_col`) は動かさない。
+主な呼び出し元はタスクが画面に書くための拡張サービス `print_at` / `print_dec_at` (kernel/syscall.c、[demo.md](demo.md)、[code-ipc.md](code-ipc.md)) で、ほかに `c_intr_irq0` (ティックの表示) と keyboard.c (Ctrl+C の "System halted.") が呼ぶ。
 
 ```c
 void
@@ -307,44 +296,17 @@ video_write_at(int row, int col, const char *s, unsigned char attr)
 	for (; *s != '\0' && col < VGA_COLS; s++, col++)
 		VGA_TEXT[row * VGA_COLS + col] = (attr << 8) | (unsigned char)*s;
 }
-
-void
-video_fill_at(int row, int col, int count, char c, unsigned char attr)
-{
-	int	i;
-	for (i = 0; i < count && col + i < VGA_COLS; i++)
-		VGA_TEXT[row * VGA_COLS + col + i] = (attr << 8) | (unsigned char)c;
-}
 ```
 
 - `video_write_at` は文字列を (row, col) から属性 `attr` で書く。右端で折り返さず、切り捨てる。デモの画面は位置を決めて描くので、折り返すと次の行の表示を壊してしまう
-- `video_fill_at` は同じ文字 `c` を `count` 個書く。右端で止まるのも同じである。Task 4 の入力欄を黄色の空白で埋めるのに使う
-- どちらも `row` の範囲は検査しない。呼び出し元は決まった位置にしか書かないからである
-
-```c
-#define CRTC_INDEX	0x3d4
-#define CRTC_DATA	0x3d5
-
-void
-video_set_cursor(int row, int col)
-{
-	unsigned short	pos = row * VGA_COLS + col;
-	outb(CRTC_INDEX, 0x0e);
-	outb(CRTC_DATA, pos >> 8);
-	outb(CRTC_INDEX, 0x0f);
-	outb(CRTC_DATA, pos & 0xff);
-}
-```
-
-画面のカーソルは VGA カードの CRT コントローラが描く。I/O ポート 0x3D4 にレジスタ番号を書いてから 0x3D5 に値を書く、という 2 段の手順で設定する。
-レジスタ 0x0E / 0x0F がセルの番号 (row × 80 + col) の上位 / 下位バイトである。ポート番号とレジスタ番号は VGA ハードウェアの決まりである。
+- `row` の範囲は検査しない。呼び出し元は決まった位置にしか書かないからである
 
 ```c
 void
 video_write_dec_at(int row, int col, unsigned long n, int width,
 		   unsigned char attr)
 {
-	char	buf[11];
+	char	buf[10];
 	int	len = 0;
 	int	i;
 	do {
@@ -363,8 +325,9 @@ video_write_dec_at(int row, int col, unsigned long n, int width,
 }
 ```
 
-`n` を 10 進で `width` 桁に右寄せして書く。桁は `put_number` と同じく下から求めてためておき、まず `width - len` 個の空白を書いてから、上の桁から順に書く。
-値が短くなっても古い桁が残らないように、空白で埋めてから書く。カウンタの表示 (`print_dec_at`) と、`c_intr_irq0` が毎ティック書く "Timer tick =" の値 (行 3、桁 21、幅 10) がこれを使う。
+`n` を 10 進で `width` 桁に右寄せして書く。桁は `put_hex` と同じく下から求めてためておき、まず `width - len` 個の空白を書いてから、上の桁から順に書く。
+値が短くなっても古い桁が残らないように、空白で埋めてから書く。`buf` が 10 文字なのは、32 ビットの最大値 4294967295 が 10 進で 10 桁だからである (文字列ではないので終わりの `'\0'` は要らない)。
+カウンタの表示 (`print_dec_at`) と、`c_intr_irq0` が毎ティック書く "Timer tick =" の値 (行 2、桁 16、幅 10) がこれを使う。
 
 ---
 
@@ -774,7 +737,7 @@ create_task(ID tskid, void (*task)(VP_INT), PRI pri, VP_INT exinf)
 
 | フィールド | 値 | 意味 |
 |---|---|---|
-| `tskatr` | `TA_HLNG \| TA_ACT` | C で書いたタスク。`TA_ACT` があるので、生成と同時に `make_ready()` で実行可能 (`TTS_RDY`) になる |
+| `tskatr` | `TA_HLNG \| TA_ACT` | C で書いたタスクで、生成と同時に起動する。ただし `sys_cre_tsk()` は属性を見ずに常に `make_ready()` で実行可能 (`TTS_RDY`) にするので、`TA_ACT` は仕様上の意味を書いているだけである |
 | `exinf` | タスク ID と同じ値 | タスクの関数の引数になる。proc_setup がユーザースタックに積む |
 | `task` | `first_task` など | タスクの関数。最初のフレームの EIP になる |
 | `itskpri` | 15 (`TMAX_TPRI - 1`) / 16 (`TMAX_TPRI`) | デモのタスクはアイドルタスクの 1 つ上、アイドルタスクは最低優先度 |
@@ -821,7 +784,7 @@ CPU 1 が start.s の `ap_entry` から、ESP = 0x770000 で呼ぶ。CPU 0 の `
 
 | `main()` にあって `ap_main()` にないもの | 理由 |
 |---|---|
-| `video_init()`、`printk()` | 画面は 1 つで、CPU 0 が済ませている |
+| `video_init()` | 画面は 1 つで、CPU 0 が済ませている |
 | `paging_init()`、`idt_init()` | 表は共有で、CPU 0 が作ってある。CPU 1 は `paging_enable()` / `idt_load()` で自分のレジスタ (CR3・CR0、IDTR) に読み込むだけ |
 | `pic_init()`、`pit_init()`、`irq_unmask()` | PIC は CPU 0 にしか IRQ を送らない ([smp.md §2.2](smp.md#22-外部-irq-は-cpu-0-だけに届く)) |
 | `smp_start_ap()` | 起こす CPU はもうない |

@@ -1,23 +1,24 @@
 /* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
 /* user.c -- the demo tasks (run in ring 3)                               */
 /*                                                                        */
-/*   CPU 0  Task 1  counts; takes turns with Task 3 (wup_tsk / slp_tsk);  */
-/*                  shows each line typed on the keyboard (mbf 1)         */
-/*          Task 3  counts; competes with Task 2 for semaphore 1          */
+/*   CPU 0  Task 1  counts; takes turns with Task 3 (wup_tsk / slp_tsk)   */
+/*          Task 3  counts; shares semaphore 1 with Task 2                */
 /*          Task 5  idle                                                  */
-/*   CPU 1  Task 2  counts; competes with Task 3 for semaphore 1          */
-/*          Task 4  keyboard: echoes keys, sends each line to Task 1      */
+/*   CPU 1  Task 2  counts; shares semaphore 1 with Task 3                */
+/*          Task 4  keyboard: echoes the keys it receives                 */
 /*          Task 6  idle                                                  */
 /*                                                                        */
-/*   key ─IRQ 1─▶ ipsnd_dtq ─▶ [dtq 2] ─▶ Task 4 ─psnd_mbf─▶ [mbf 1] ─▶ Task 1 */
+/*   key ─IRQ 1─▶ key_intr (CPU 0) ─ipsnd_dtq─▶ [dtq 1] ─rcv_dtq─▶ Task 4  */
 /*                                                                        */
-/* Screen (rows):                                                         */
-/*    0  title                     3  timer tick (i386/interrupt.c)       */
-/*    5  Task 1 + last line        7  Task 3 + [LOCK]---+ / [BUSY]---+    */
-/*    8  '\' while Task 3 holds    9  +---> Shared (sem 1)  shared_count  */
-/*   10  '/' while Task 2 holds   11  Task 2 + [LOCK]---+ / [BUSY]---+    */
-/*   13  Task 4 input line     16-22  diagram                             */
-/*   24  copyright                                                        */
+/* Screen:                                                                */
+/*                                                                        */
+/*    0  TinyITRON/386 SMP (2 CPU)                 [Ctrl+C to quit]       */
+/*    2    Timer tick =   nnn     (written by the PIT handler, CPU 0)     */
+/*    4  CPU 0  Task 1  #    nnn                                          */
+/*    5         Task 3  #    nnn   sem 1: LOCK                            */
+/*    7  CPU 1  Task 2  #    nnn   sem 1: wait                            */
+/*    8         Task 4  > typed text_                                     */
+/*   10  shared_count        nnn                                          */
 
 #include "../include/itron.h"
 #include "../include/exd.h"
@@ -26,247 +27,140 @@
 UW	shared_count;		/* changed only while holding semaphore 1 */
 UW	task_count[7];		/* per-task loop (Task 4: key) count, index = ID */
 
-#define SEM_ID		1	/* protects shared_count */
-#define KEY_DTQ_ID	2	/* keyboard interrupt -> Task 4 */
-#define LINE_MBF_ID	1	/* Task 4 -> Task 1, one typed line per message */
+#define SEM_ID		1	/* Task 2 and Task 3 take turns holding it */
+#define KEY_DTQ_ID	1	/* keyboard interrupt -> Task 4 */
 
 /* VGA attributes (black background) */
-#define ATTR_DARK	0x08
 #define ATTR_GREY	0x07
-#define ATTR_GREEN	0x0a
-#define ATTR_CYAN	0x0b
+#define ATTR_CYAN	0x0b	/* CPU 0 */
 #define ATTR_RED	0x0c
-#define ATTR_MAGENTA	0x0d
+#define ATTR_MAGENTA	0x0d	/* CPU 1 */
 #define ATTR_YELLOW	0x0e
 #define ATTR_WHITE	0x0f
 
-#define ROW_TASK1	5
-#define ROW_TASK3	7
-#define ROW_ARROW_UP	8
-#define ROW_SHARED	9
-#define ROW_ARROW_DN	10
-#define ROW_TASK2	11
-#define ROW_KBD		13
+#define ROW_TASK1	4
+#define ROW_TASK3	5
+#define ROW_TASK2	7
+#define ROW_TASK4	8
+#define ROW_SHARED	10
 
-#define COL_SPIN	15	/* | / - \ turns once per loop */
-#define COL_COUNT	19	/* 8-digit counter after "#" */
-#define COL_SEM		30	/* [LOCK]---+ / [BUSY]---+ */
-#define COL_DIAG	40	/* the '\' or '/' below / above the '+' */
-#define COL_SHARED	41	/* +---> Shared (sem 1) */
-#define COL_SHARED_N	67	/* shared_count */
-#define COL_MSG		36	/* Task 1: the last line received */
-#define COL_INPUT	20	/* Task 4: the line being typed */
+#define COL_COUNT	19	/* 8-digit loop counter */
+#define COL_SEM		30	/* "sem 1: LOCK" / "sem 1: wait" */
+#define COL_INPUT	19	/* Task 4: the text being typed */
+#define INPUT_MAX	59	/* columns 19..77; the marker may reach 78 */
 
-#define LINE_MAX	56	/* typed line: columns 20..75 */
-
-/* Pacing, in ticks (1/60 s).  Task 1 waits up to MBF_WAIT for a line */
-/* each time round; Task 2 and Task 3 pause STEP_PAUSE per count.     */
-/* About the speeds v0.0.1's busy loops gave on QEMU.                 */
-#define MBF_WAIT	20
+/* Task 2 and Task 3 each pause STEP_PAUSE ticks (1/60 s) per loop:   */
+/* about 10 loops a second, slow enough to watch.                      */
 #define STEP_PAUSE	6
-
-static const char	spin_chars[4] = { '|', '/', '-', '\\' };
 
 void	usr_main(VP_INT exinf);
 void	kbd_task(VP_INT exinf);
 
-/* new_task -- cre_tsk + act_tsk with a kernel-provided stack.  The new */
-/* task runs on the CPU of the task that creates it.                    */
+/* new_task -- create and start task tskid on the CPU of the caller. */
 static void
 new_task(ID tskid, void (*task)(VP_INT), PRI pri)
 {
 	T_CTSK	ctsk;
 
-	ctsk.tskatr = TA_HLNG;
+	ctsk.tskatr = TA_HLNG | TA_ACT;
 	ctsk.exinf = tskid;
 	ctsk.task = (FP)task;
 	ctsk.itskpri = pri;
 	ctsk.stksz = 0;
 	ctsk.stk = NULL;
 	cre_tsk(tskid, &ctsk);
-	act_tsk(tskid);
 }
 
-/* count_up -- one more loop of task tskid: turn its spinner. */
-static void
-count_up(ID tskid, int row, UB attr)
-{
-	char	s[2];
-
-	task_count[tskid]++;
-	s[0] = spin_chars[task_count[tskid] % 4];
-	s[1] = '\0';
-	print_at(row, COL_SPIN, s, attr);
-}
-
-/* show_count -- count_up and show the counter.  (8 digits last over */
-/* 100 days even at Task 2's ~10 counts a second.)                   */
+/* show_count -- one more loop of task tskid: show its counter. */
 static void
 show_count(ID tskid, int row, UB attr)
 {
-	count_up(tskid, row, attr);
+	task_count[tskid]++;
 	print_dec_at(row, COL_COUNT, task_count[tskid], 8, attr);
 }
 
-/* draw_screen -- the fixed part of the screen (Task 1, at start). */
+/* draw_screen -- the fixed part of the screen (Task 1, at start).  */
+/* The kernel cleared the screen at boot (video_init).              */
 static void
 draw_screen(void)
 {
-	clear_screen();
 	print_at(0, 2, "TinyITRON/386 SMP (2 CPU)", ATTR_WHITE);
 	print_at(0, 56, "[Ctrl+C to quit]", ATTR_GREY);
-	fill_at(1, 2, 76, '=', ATTR_GREY);
-	print_at(3, 4, "Timer", ATTR_CYAN);
-	print_at(3, 14, "tick =", ATTR_GREY);
+	print_at(2, 4, "Timer tick =", ATTR_GREY);
 
-	print_at(ROW_TASK1, 2, "[CPU0]", ATTR_CYAN);
-	print_at(ROW_TASK1, 9, "Task1", ATTR_GREEN);
-	print_at(ROW_TASK1, 18, "#", ATTR_GREY);
-	print_at(ROW_TASK1, 31, "mbf:", ATTR_DARK);
-	print_at(ROW_TASK1, COL_MSG, "-", ATTR_DARK);
-
-	print_at(ROW_TASK3, 2, "[CPU0]", ATTR_CYAN);
-	print_at(ROW_TASK3, 9, "Task3", ATTR_GREEN);
-	print_at(ROW_TASK3, 18, "#", ATTR_GREY);
-
-	print_at(ROW_SHARED, COL_SHARED, "+---> Shared (sem 1)", ATTR_DARK);
-	print_at(ROW_SHARED, 65, "#", ATTR_GREY);
-
-	print_at(ROW_TASK2, 2, "[CPU1]", ATTR_MAGENTA);
-	print_at(ROW_TASK2, 9, "Task2", ATTR_MAGENTA);
-	print_at(ROW_TASK2, 18, "#", ATTR_GREY);
-
-	print_at(ROW_KBD, 2, "[CPU1]", ATTR_MAGENTA);
-	print_at(ROW_KBD, 9, "Task4", ATTR_YELLOW);
-	print_at(ROW_KBD, 18, ">", ATTR_GREY);
-	/* The cursor takes the color of the cell under it: yellow. */
-	fill_at(ROW_KBD, COL_INPUT, LINE_MAX, ' ', ATTR_YELLOW);
-	set_cursor(ROW_KBD, COL_INPUT);
-
-	print_at(16, 22, ".---------.", ATTR_CYAN);
-	print_at(17, 22, "|  CPU 0  |", ATTR_CYAN);
-	print_at(18, 22, "| Task1,3 |", ATTR_CYAN);
-	print_at(19, 22, "|  Idle5  |", ATTR_CYAN);
-	print_at(20, 22, "'---------'", ATTR_CYAN);
-	print_at(16, 46, ".---------.", ATTR_MAGENTA);
-	print_at(17, 46, "|  CPU 1  |", ATTR_MAGENTA);
-	print_at(18, 46, "| Task2,4 |", ATTR_MAGENTA);
-	print_at(19, 46, "|  Idle6  |", ATTR_MAGENTA);
-	print_at(20, 46, "'---------'", ATTR_MAGENTA);
-	print_at(18, 33, "---[ BKL ]---", ATTR_YELLOW);
-	print_at(21, 28, "\\", ATTR_DARK);
-	print_at(21, 50, "/", ATTR_DARK);
-	print_at(22, 29, "'---", ATTR_DARK);
-	print_at(22, 33, " Shared Memory ", ATTR_WHITE);
-	print_at(22, 48, "---'", ATTR_DARK);
+	print_at(ROW_TASK1, 2, "CPU 0", ATTR_CYAN);
+	print_at(ROW_TASK1, 9, "Task 1  #", ATTR_CYAN);
+	print_at(ROW_TASK3, 9, "Task 3  #", ATTR_CYAN);
+	print_at(ROW_TASK2, 2, "CPU 1", ATTR_MAGENTA);
+	print_at(ROW_TASK2, 9, "Task 2  #", ATTR_MAGENTA);
+	print_at(ROW_TASK4, 9, "Task 4  >", ATTR_MAGENTA);
+	print_at(ROW_TASK4, COL_INPUT, "_", ATTR_YELLOW);
+	print_at(ROW_SHARED, 2, "shared_count", ATTR_GREY);
 
 	print_at(24, 2, "Copyright (c) 2000-2026 t-ishii66. All rights reserved.",
-		 ATTR_DARK);
+		 ATTR_GREY);
 }
 
 /* == Semaphore demo, shared by Task 2 and Task 3 ======================= */
-/* Each task repeats: stay away for SEM_REST steps, try pol_sem until   */
-/* it succeeds, then keep the semaphore for SEM_HOLD steps, adding 1 to */
-/* shared_count at each step, and sig_sem.  The other task's pol_sem    */
-/* fails ([BUSY]) while it is held.  pol_sem never waits, so the task   */
-/* keeps counting either way.                                           */
-/*                                                                      */
-/* While a task holds the semaphore an arrow joins its row to Shared:   */
-/*                                                                      */
-/*   [CPU0] Task3 ... [LOCK]---+                                        */
-/*                              \                                       */
-/*                               +---> Shared (sem 1)    #  nnn         */
+/* Each task repeats: rest SEM_REST loops, take the semaphore with      */
+/* wai_sem, hold it SEM_HOLD loops adding 1 to shared_count each loop,  */
+/* then give it back with sig_sem.  Holding is longer than resting, so  */
+/* the task that wants the semaphore usually finds it taken and waits:  */
+/* its wai_sem blocks until the other CPU's task calls sig_sem.         */
 
+#define SEM_REST	10
 #define SEM_HOLD	20
-#define SEM_REST	40
 
 typedef struct {
 	int	row;		/* the task's screen row */
-	int	arrow_row;	/* row of its '\' or '/' */
-	char	arrow;
 	UB	attr;		/* the task's color */
 	BOOL	have_sem;
-	INT	steps;		/* steps spent holding, or resting */
+	INT	loops;		/* loops spent resting, or holding */
 } SEM_USER;
-
-static void
-add_shared(SEM_USER *u)
-{
-	shared_count++;
-	print_dec_at(ROW_SHARED, COL_SHARED_N, shared_count, 8, u->attr);
-}
 
 static void
 semaphore_step(SEM_USER *u)
 {
-	if (u->have_sem) {
-		add_shared(u);
-		u->steps++;
-		if (u->steps == SEM_HOLD) {
-			sig_sem(SEM_ID);
-			u->have_sem = FALSE;
-			u->steps = 0;
-			fill_at(u->row, COL_SEM, 10, ' ', ATTR_DARK);
-			fill_at(u->arrow_row, COL_DIAG, 1, ' ', ATTR_DARK);
-			print_at(ROW_SHARED, COL_SHARED, "+---> Shared (sem 1)",
-				 ATTR_DARK);
-		}
-	} else if (u->steps < SEM_REST) {
-		u->steps++;
-	} else if (pol_sem(SEM_ID) == E_OK) {
+	u->loops++;
+	if (!u->have_sem) {
+		if (u->loops < SEM_REST)
+			return;
+		print_at(u->row, COL_SEM, "sem 1: wait", ATTR_RED);
+		wai_sem(SEM_ID);	/* may block until the other's sig_sem */
+		print_at(u->row, COL_SEM, "sem 1: LOCK", ATTR_YELLOW);
 		u->have_sem = TRUE;
-		u->steps = 0;
-		print_at(u->row, COL_SEM, "[LOCK]---+", ATTR_YELLOW);
-		fill_at(u->arrow_row, COL_DIAG, 1, u->arrow, u->attr);
-		print_at(ROW_SHARED, COL_SHARED, "+---> Shared (sem 1)", u->attr);
-		add_shared(u);
+		u->loops = 0;
 	} else {
-		print_at(u->row, COL_SEM, "[BUSY]---+", ATTR_RED);
+		shared_count++;
+		print_dec_at(ROW_SHARED, COL_COUNT, shared_count, 8, u->attr);
+		if (u->loops < SEM_HOLD)
+			return;
+		sig_sem(SEM_ID);	/* wakes the other task if it waits */
+		print_at(u->row, COL_SEM, "           ", ATTR_GREY);
+		u->have_sem = FALSE;
+		u->loops = 0;
 	}
 }
 
 /* == Task 1 (CPU 0), created at boot by main() ========================= */
+/* Task 1 and Task 3 take turns: each wakes the other and goes to sleep. */
+/* While Task 3 waits for the semaphore, Task 1 sleeps too, and CPU 0    */
+/* runs only its idle task.                                              */
 void
 first_task(VP_INT exinf)
 {
 	T_CSEM	csem;
-	T_CMBF	cmbf;
-	char	line[LINE_MAX + 1];
-	ER_UINT	len;
-	int	n;
 
 	csem.sematr = TA_TFIFO;
 	csem.isemcnt = 1;		/* binary semaphore: free at first */
 	csem.maxsem = 1;
 	cre_sem(SEM_ID, &csem);
 
-	cmbf.mbfatr = TA_TFIFO;
-	cmbf.maxmsz = LINE_MAX;
-	cmbf.mbfsz = 256;		/* room for a few lines */
-	cmbf.mbf = NULL;		/* the kernel provides the storage */
-	cre_mbf(LINE_MBF_ID, &cmbf);
-
 	new_task(3, usr_main, TMAX_TPRI - 1);
 	draw_screen();
 
 	for (;;) {
-		show_count(1, ROW_TASK1, ATTR_GREEN);
-
-		/* Wait up to MBF_WAIT ticks for a typed line.  The timeout */
-		/* also paces the loop: no line means E_TMOUT.              */
-		len = trcv_mbf(LINE_MBF_ID, line, MBF_WAIT);
-		if (len > 0) {
-			n = len;
-			if (n > 80 - COL_MSG)	/* cut at the right edge */
-				n = 80 - COL_MSG;
-			line[n] = '\0';
-			fill_at(ROW_TASK1, COL_MSG, 80 - COL_MSG, ' ', ATTR_YELLOW);
-			print_at(ROW_TASK1, COL_MSG, line, ATTR_YELLOW);
-		} else if (len == 0) {		/* empty line: back to "-" */
-			fill_at(ROW_TASK1, COL_MSG, 80 - COL_MSG, ' ', ATTR_DARK);
-			print_at(ROW_TASK1, COL_MSG, "-", ATTR_DARK);
-		}
-
+		show_count(1, ROW_TASK1, ATTR_CYAN);
 		wup_tsk(3);		/* Task 3's turn */
 		slp_tsk();		/* until Task 3 gives the turn back */
 	}
@@ -276,11 +170,11 @@ first_task(VP_INT exinf)
 void
 usr_main(VP_INT exinf)
 {
-	SEM_USER	u = { ROW_TASK3, ROW_ARROW_UP, '\\', ATTR_GREEN, FALSE, 0 };
+	SEM_USER	u = { ROW_TASK3, ATTR_CYAN, FALSE, 0 };
 
 	slp_tsk();			/* wait for the first turn */
 	for (;;) {
-		show_count(3, ROW_TASK3, ATTR_GREEN);
+		show_count(3, ROW_TASK3, ATTR_CYAN);
 		semaphore_step(&u);
 		dly_tsk(STEP_PAUSE);
 		wup_tsk(1);		/* Task 1's turn */
@@ -293,7 +187,7 @@ void
 second_task(VP_INT exinf)
 {
 	T_CDTQ		cdtq;
-	SEM_USER	u = { ROW_TASK2, ROW_ARROW_DN, '/', ATTR_MAGENTA, FALSE, 0 };
+	SEM_USER	u = { ROW_TASK2, ATTR_MAGENTA, FALSE, 0 };
 
 	cdtq.dtqatr = TA_TFIFO;
 	cdtq.dtqcnt = 16;		/* keys typed faster than Task 4 runs */
@@ -310,42 +204,36 @@ second_task(VP_INT exinf)
 }
 
 /* == Task 4 (CPU 1): keyboard ========================================= */
-/* Echo each character; Enter (or a full line) sends the line to Task 1 */
-/* through the message buffer and clears the input field.  The spinner */
-/* turns once per key, showing that Task 4 woke up.                    */
+/* Echo each character after "Task 4 >"; '_' marks where the next one  */
+/* goes.  Enter clears the line.  The key is read on CPU 0 (IRQ 1 goes */
+/* only there) and arrives here, on CPU 1, through the data queue.     */
 void
 kbd_task(VP_INT exinf)
 {
-	char	line[LINE_MAX];
-	INT	len = 0;
+	INT	len = 0;		/* characters on the line */
 	VP_INT	data;
-	char	c;
 	char	s[2];
 
 	set_key_dtq(KEY_DTQ_ID);	/* ask the keyboard handler for keys */
 
 	for (;;) {
 		rcv_dtq(KEY_DTQ_ID, &data);	/* wait for a key */
-		c = (char)data;
-		count_up(4, ROW_KBD, ATTR_YELLOW);
+		task_count[4]++;
 
-		if (c == '\b') {
+		if ((char)data == '\r' || len == INPUT_MAX) {
+			for (; len > 0; len--)	/* erase the line */
+				print_at(ROW_TASK4, COL_INPUT + len, " ", ATTR_YELLOW);
+		} else if ((char)data == '\b') {
 			if (len > 0)
 				len--;
-			fill_at(ROW_KBD, COL_INPUT + len, 1, ' ', ATTR_YELLOW);
-		} else if (c >= ' ' && c < 0x7f) {
-			line[len] = c;
-			len++;
-			s[0] = c;
+		} else {
+			s[0] = (char)data;
 			s[1] = '\0';
-			print_at(ROW_KBD, COL_INPUT + len - 1, s, ATTR_YELLOW);
+			print_at(ROW_TASK4, COL_INPUT + len, s, ATTR_YELLOW);
+			len++;
 		}
-		if (c == '\r' || len == LINE_MAX) {
-			psnd_mbf(LINE_MBF_ID, line, len);
-			fill_at(ROW_KBD, COL_INPUT, LINE_MAX, ' ', ATTR_YELLOW);
-			len = 0;
-		}
-		set_cursor(ROW_KBD, COL_INPUT + len);
+		/* the marker, and a blank over the old one after a Backspace */
+		print_at(ROW_TASK4, COL_INPUT + len, "_ ", ATTR_YELLOW);
 	}
 }
 

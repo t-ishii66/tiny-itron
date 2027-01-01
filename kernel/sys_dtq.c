@@ -15,12 +15,13 @@
 /* ipsnd_dtq and the keyboard task receives them with rcv_dtq.            */
 /*                                                                        */
 /* Not implemented: snd_dtq / psnd_dtq / trcv_dtq and friends, del_dtq,  */
-/* ref_dtq, TA_TPRI, dtqcnt = 0; no E_ID checks.                         */
+/* ref_dtq, TA_TPRI, dtqcnt = 0, a caller's area (pk_cdtq->dtq is not  */
+/* read); no E_ID checks.                                                */
 
 #include "kernel.h"
 
-/* Storage for a queue created with dtq == NULL; dtqcnt must not exceed */
-/* this.  The demo's keyboard queue uses all 16 words.                  */
+/* Storage for each queue (the kernel always provides it); dtqcnt must */
+/* not exceed this.  The demo's keyboard queue uses all 16 words.      */
 #define DTQ_AREA_WORDS	16
 
 typedef struct {
@@ -37,10 +38,7 @@ static VP_INT	dtq_area[MAX_DTQID + 1][DTQ_AREA_WORDS];
 ER
 sys_cre_dtq(ID dtqid, const T_CDTQ *pk_cdtq)
 {
-	if (pk_cdtq->dtq != NULL)
-		dtq[dtqid].data = pk_cdtq->dtq;
-	else
-		dtq[dtqid].data = dtq_area[dtqid];
+	dtq[dtqid].data = dtq_area[dtqid];
 	dtq[dtqid].dtqcnt = pk_cdtq->dtqcnt;
 	dtq[dtqid].head = 0;
 	dtq[dtqid].count = 0;
@@ -58,7 +56,7 @@ sys_ipsnd_dtq(ID dtqid, VP_INT data)
 
 	if (waiter != 0) {
 		*(VP_INT *)tsk[waiter].wait_buf = data;
-		release_wait(waiter, E_OK);
+		make_ready(waiter);
 		return E_OK;
 	}
 	if (q->count == q->dtqcnt)
@@ -83,6 +81,6 @@ sys_rcv_dtq(ID dtqid, VP_INT *p_data)
 		return E_OK;
 	}
 	tsk[me].wait_buf = p_data;
-	make_wait(me, TTW_RDTQ, dtqid, TMO_FEVR);
-	return E_OK;		/* replaced by ipsnd_dtq's release_wait */
+	make_wait(me, TTW_RDTQ, dtqid);
+	return E_OK;		/* seen after ipsnd_dtq makes us ready */
 }

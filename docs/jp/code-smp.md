@@ -6,8 +6,8 @@ CPU ごとの Local APIC の使い方、CPU 1 の起こし方、両 CPU が共�
 | ファイル | 行数 | 役割 |
 |---|---:|---|
 | `i386/smp.h` | 17 | APIC タイマーのベクタと、smp.c の関数の宣言 |
-| `i386/smp.c` | 163 | Local APIC (CPU 番号、有効化、タイマー、EOI)、CPU 1 の起動、カーネルロック |
-| `i386/keyboard.c` | 95 | スキャンコード → 文字 → データキュー、Ctrl+C でリセット |
+| `i386/smp.c` | 165 | Local APIC (CPU 番号、有効化、タイマー、EOI)、CPU 1 の起動、カーネルロック |
+| `i386/keyboard.c` | 75 | スキャンコード → 文字 (小文字だけ) → データキュー、Ctrl+C でリセット |
 
 節の順番は、CPU 0 の `main()` がこれらを使う順 (`lapic_init()` → `apic_timer_init()` → `kernel_lock()` → `smp_start_ap()`) に合わせ、
 最後にキーボードを読む。
@@ -249,7 +249,7 @@ kernel_unlock(void)
 #define ICR_STARTUP	0x00004600
 #define SIPI_PAGE	0x03
 
-extern int	cpu_num;
+extern volatile int	cpu_num;
 
 static void
 delay(void)
@@ -271,7 +271,7 @@ ICR (Interrupt Command Register) の下位 32 ビットに書く値は、次の�
 | 0〜7 (ベクタ) | 0x03 | STARTUP のときだけ使う。AP は物理アドレス 0x03 × 0x1000 = 0x3000 から実行を始める |
 
 `SIPI_PAGE` = 3 は計算で決まる値である。boot.s が start.s を 0x3000 に読み込んでいるので ([code-boot.md](code-boot.md))、
-0x3000 ÷ 0x1000 = 3 になる。`cpu_num` は start.s の変数で、AP かどうかの目印である。
+0x3000 ÷ 0x1000 = 3 になる。`cpu_num` は start.s の変数で、AP かどうかの目印である。`volatile` を付けた理由は §5.2。
 
 `delay()` は、起動の手順が求める待ち時間 (INIT の後 10 ms、STARTUP の後 200 μs) のための空ループである。
 `i` を `volatile` にしているので、コンパイラはループを消せない。100 万回は実測で決めた値ではなく、十分に長いと見込んだ決め打ちで、
@@ -297,7 +297,9 @@ smp_start_ap(void)
 CPU 0 の `main()` が、Task 1 と 5 を生成した後、カーネルロックを持ったまま呼ぶ。手順の図は [smp.md §3.1](smp.md#31-手順)。
 
 1. `cpu_num = 1` を、INIT を送る**前**に書く。CPU 1 は start.s の中でこの値を見て、CPU 0 の道 (.bss のクリアと `main()`) ではなく
-   `ap_entry` へ分かれるからである。このビルドはコンパイラの最適化なし (-O なし) で、代入は最初の ICR への書き込みより前に出ている
+   `ap_entry` へ分かれるからである。コンパイラは `volatile` どうしの読み書きを省かず、順番も入れ替えない。
+   `cpu_num` も ICR (`lapic_reg()` の `volatile` ポインタ) も `volatile` なので、この書き込みは必ず最初の ICR への書き込みより前にメモリへ出る。
+   `volatile` がなければ、最適化するコンパイラはこの書き込みを後ろへずらしてよく、CPU 1 が 0 を読んで CPU 0 の道へ進みうる
 2. INIT (0x000C4500) を送る。電源投入後止まっていた CPU 1 が初期化され、STARTUP を待つ状態になる
 3. STARTUP (0x000C4603) を 2 回送る。2 回送るのは Intel の MultiProcessor Specification の手順で、1 回目で起きていれば 2 回目は無視される
 4. 各送信の後は `delay()` で待つだけで、送信が終わったか (ICR のビット 12、Delivery Status) は確かめない
@@ -318,8 +320,6 @@ start.s での分岐は [code-boot.md](code-boot.md)、`ap_main()` の初期化�
 #define KBD_RESET_CPU	0xfe
 
 #define SC_RELEASE	0x80
-#define SC_LSHIFT	0x2a
-#define SC_RSHIFT	0x36
 #define SC_CTRL		0x1d
 #define SC_C		0x2e
 ```
@@ -328,14 +328,15 @@ PC/AT のキーボードコントローラ (i8042) は、I/O ポート 0x60 に�
 どちらも PC/AT の決まった番号である。コマンド 0xFE は「CPU のリセット線を一度動かす」である。
 
 スキャンコードの値は、BIOS の初期設定 (セット 1) のものである。キーを押すと押したコード、離すとビット 7 (`SC_RELEASE`) を立てたコードが届く。
-`SC_LSHIFT` 〜 `SC_C` は、それぞれ左 Shift、右 Shift、Ctrl、C キーのコードである ([interrupt.md §12.2](interrupt.md#122-スキャンコード))。
+`SC_CTRL` と `SC_C` は Ctrl キーと C キーのコードで、Ctrl+C を見分けるためだけに使う ([interrupt.md §12.2](interrupt.md#122-スキャンコード))。
+Shift は扱わないので、Shift のコードの定数はない。
 
-### 6.2 normal_map / shift_map
+### 6.2 key_map
 
 ```c
 #define NUM_SCAN_CODES	0x3a
 
-static const char normal_map[NUM_SCAN_CODES] = {
+static const char key_map[NUM_SCAN_CODES] = {
 	0,    0x1b, '1', '2', '3', '4', '5', '6',
 	'7',  '8',  '9', '0', '-', '=', '\b', '\t',
 	'q',  'w',  'e', 'r', 't', 'y', 'u', 'i',
@@ -345,37 +346,30 @@ static const char normal_map[NUM_SCAN_CODES] = {
 	'b',  'n',  'm', ',', '.', '/', 0,   '*',
 	0,    ' '
 };
-
-static const char shift_map[NUM_SCAN_CODES] = {
-	0,    0x1b, '!', '@', '#', '$', '%', '^',
-	...
-	0,    ' '
-};
 ```
 
-スキャンコードを添字にして文字を引く表で、1 行に 8 個ずつ (0x00、0x08、…、0x38 から) 並べてある。`shift_map` は Shift を押しているときの表で、
-形は同じである。
+スキャンコードを添字にして文字を引く表で、1 行に 8 個ずつ (0x00、0x08、…、0x38 から) 並べてある。表は 1 つだけで、英字は小文字、記号は Shift を押さないときの文字である。
 
 - `NUM_SCAN_CODES` = 0x3A は、主要なキーの最後 (0x39 = スペース) の次である。0x3A (Caps Lock) 以上のファンクションキーなどは扱わない
-- 0 は「文字にならないキー」である。0x1D (Ctrl)、0x2A / 0x36 (Shift)、0x38 (Alt) が 0 になっている
+- 0 は「文字にならないキー」である。0x1D (Ctrl)、0x2A / 0x36 (左右の Shift)、0x38 (Alt) が 0 になっている。Shift を押しても表で 0 になるので何も起きず、
+  Shift を押したまま A を押しても `'a'` になる
 - Esc は 0x1B、Backspace は `'\b'`、Tab は `'\t'`、Enter は `'\r'` になる。0x37 はテンキーの `*` である
 - `const` なので .rodata (カーネルのページ) に置かれる。読むのは Ring 0 の `key_intr()` だけである
 
 ### 6.3 状態の変数
 
 ```c
-static int	shift_down;
 static int	ctrl_down;
 
 ID	key_dtq_id;
 ```
 
-- `shift_down` / `ctrl_down` は、Shift / Ctrl を押している間 1 になる。キーを押したときと離したときの両方のコードを見て更新する (§6.4)
-- `key_dtq_id` は文字を送るデータキューの ID である。キーボードタスク (Task 4) が起動時に拡張サービス `set_key_dtq(2)` を呼ぶと、
-  カーネルの `sys_set_key_dtq()` (kernel/syscall.c、[code-ipc.md](code-ipc.md)) が 2 を書く。それまでの 0 の間、キーは捨てる。
+- `ctrl_down` は、Ctrl を押している間 1 になる。キーを押したときと離したときの両方のコードを見て更新する (§6.4)
+- `key_dtq_id` は文字を送るデータキューの ID である。キーボードタスク (Task 4) が起動時に拡張サービス `set_key_dtq(1)` を呼ぶと、
+  カーネルの `sys_set_key_dtq()` (kernel/syscall.c、[code-ipc.md](code-ipc.md)) が 1 を書く。それまでの 0 の間、キーは捨てる。
   `static` でないのは、syscall.c から書くためと、GDB で `print key_dtq_id` と見るためである
 
-3 つとも .bss (カーネルのページ) にあり、0 から始まる。
+2 つとも .bss (カーネルのページ) にあり、0 から始まる。
 
 ### 6.4 key_intr
 
@@ -388,10 +382,6 @@ key_intr(void)
 	int		pressed = !(code & SC_RELEASE);
 	char		c;
 
-	if (key == SC_LSHIFT || key == SC_RSHIFT) {
-		shift_down = pressed;
-		return;
-	}
 	if (key == SC_CTRL) {
 		ctrl_down = pressed;
 		return;
@@ -405,7 +395,7 @@ CPU 0 で、カーネルロックを持った状態で動く。全体の流れ�
 
 - 最初に必ずポート 0x60 を読む。読むまでコントローラは次のコードを出さないので、どの道で `return` してもこの読み出しは済んでいる
 - `key` はビット 7 を落としたキーの番号、`pressed` は押したとき 1、離したとき 0 である
-- Shift と Ctrl は、押しても離しても状態を更新して終わる
+- Ctrl は、押しても離しても状態を更新して終わる
 - それ以外で離したときのコードと、表の外のコードは無視する。カーソルキーなどが先に送る 0xE0 もビット 7 が立っているので、ここで捨てられる。
   続くコードが表の中にあれば普通のキーとして扱う (右 Ctrl は Ctrl、テンキーの Enter は Enter になる)
 
@@ -424,19 +414,16 @@ CPU をリセットする。リセットが起きるまでは空ループで待�
 Ctrl と C 以外のキーの組み合わせでは Ctrl は無視され、普通の文字になる。
 
 ```c
-	if (shift_down)
-		c = shift_map[key];
-	else
-		c = normal_map[key];
+	c = key_map[key];
 	if (c != 0 && key_dtq_id != 0)
 		sys_ipsnd_dtq(key_dtq_id, c);
 }
 ```
 
-Shift の状態で表を選んで文字にし、文字があって送り先が決まっていれば、`sys_ipsnd_dtq()` (kernel/sys_dtq.c、[code-ipc.md](code-ipc.md)) でデータキューに送る。
+表で文字にし、文字があって送り先が決まっていれば、`sys_ipsnd_dtq()` (kernel/sys_dtq.c、[code-ipc.md](code-ipc.md)) でデータキューに送る。
 
 - 割り込みハンドラは待てないので、待たずに送る `ipsnd_dtq` を使う。カーネルの中なので、システムコールではなくカーネルの関数を直接呼ぶ
-- Task 4 が `rcv_dtq(2)` で待っていれば、文字は Task 4 に直接渡り、`release_wait()` で Task 4 の待ちが解ける。`switch_request[]` が両方の CPU に立ち、
+- Task 4 が `rcv_dtq(1)` で待っていれば、文字は Task 4 の受け取り先に直接書かれ、`make_ready()` で Task 4 の待ちが解ける。`switch_request[]` が両方の CPU に立ち、
   CPU 1 の次の APIC タイマー割り込み (§3.2) の出口で Task 4 が動き出す
 - 待っているタスクがなければ、データキューのリングバッファに入る。いっぱいなら `E_TMOUT` が返るが、戻り値は見ずにそのキーを捨てる
 - 文字を画面に出すのは Task 4 であり、この関数は表示しない ([code-demo.md](code-demo.md))
