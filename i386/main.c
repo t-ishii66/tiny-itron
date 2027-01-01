@@ -1,79 +1,33 @@
 /* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
 /* main.c -- C entry point, called from start.s on each CPU              */
 /*                                                                        */
-/* Step 3 of the v0.1.0 rewrite: boot, VGA, interrupts, and one test      */
-/* task that runs in ring 3 and prints through system calls.  Real tasks  */
-/* (task control blocks, scheduling) and the second CPU come later.       */
+/* Step 4 of the v0.1.0 rewrite: CPU 0 only.  main() initialises the      */
+/* hardware, creates the tasks that exist from boot, and hands the CPU    */
+/* to the scheduler.                                                      */
 
-#include "../include/itron.h"
-#include "../include/exd.h"
-#include "x86.h"
+#include "../kernel/kernel.h"
 #include "video.h"
 #include "interrupt.h"
+#include "proc.h"
 
-void start_task(struct pt_regs *frame);	/* intr.s, never returns */
+/* Demo tasks (kernel/user.c) */
+void first_task(VP_INT exinf);
+void idle_task(VP_INT exinf);
 
-/* === Temporary ring-3 test task ======================================= */
-/* Until paging separates user and kernel memory (step 8), ring-3 code    */
-/* can still read kernel variables such as timer_ticks directly.          */
-
+/* create_task -- create and start a boot-time task on the calling CPU. */
 static void
-test_task(void)
+create_task(ID tskid, void (*task)(VP_INT), PRI pri, VP_INT exinf)
 {
-	unsigned short	cs;
+	T_CTSK	ctsk;
 
-	/* Reading CS is allowed in ring 3.  Its low 2 bits are the current */
-	/* privilege level (CPL): 0 = kernel, 3 = user.                      */
-	__asm__ volatile ("movw %%cs, %0" : "=r"(cs));
-	print_at(4, 0, "test task running at CPL", 0x07);
-	print_dec_at(4, 25, cs & 3, 1, 0x07);
-
-	print_at(5, 0, "seconds since start:", 0x07);
-	for (;;)
-		print_dec_at(5, 21, timer_ticks / HZ, 6, 0x0e);
+	ctsk.tskatr = TA_HLNG | TA_ACT;
+	ctsk.exinf = exinf;
+	ctsk.task = (FP)task;
+	ctsk.itskpri = pri;
+	ctsk.stksz = 0;
+	ctsk.stk = NULL;
+	sys_cre_tsk(tskid, &ctsk);
 }
-
-/* Each stack grows down from the end of its array. */
-static unsigned long test_kernel_stack[1024];	/* 4 KB, used by the CPU  */
-						/* on interrupts/syscalls */
-static unsigned long test_user_stack[1024];	/* 4 KB, used in ring 3   */
-
-/* Build the pt_regs frame that start_task() "returns" through.  It sits */
-/* at the top of the task's kernel stack, exactly where the CPU and      */
-/* SAVE_ALL would put one if the task were interrupted at test_task:     */
-/*                                                                        */
-/*   test_kernel_stack                                           end     */
-/*   ┌──────────────── ... ───────────┬──────────────────────────┐      */
-/*   │        (grows downward)        │ pt_regs: es ds ... ss    │      */
-/*   └──────────────── ... ───────────┴──────────────────────────┘      */
-/*                                    ^ frame                   ^ esp0   */
-static void
-start_test_task(void)
-{
-	unsigned long	kstack_top = (unsigned long)&test_kernel_stack[1024];
-	struct pt_regs	*frame = (struct pt_regs *)kstack_top - 1;
-
-	frame->es = SEL_UDATA;
-	frame->ds = SEL_UDATA;
-	frame->edi = 0;
-	frame->esi = 0;
-	frame->ebp = 0;
-	frame->ebx = 0;
-	frame->edx = 0;
-	frame->ecx = 0;
-	frame->eax = 0;
-	frame->eip = (unsigned long)test_task;
-	frame->cs = SEL_UCODE;		/* RPL 3: iret drops to ring 3 */
-	frame->eflags = 0x202;		/* IF = 1 (bit 9); bit 1 is always 1 */
-	frame->esp = (unsigned long)&test_user_stack[1024];
-	frame->ss = SEL_UDATA;
-
-	/* Interrupts from ring 3 must land on this task's kernel stack. */
-	tss_set_esp0(0, kstack_top);
-	start_task(frame);
-}
-
-/* === main ============================================================= */
 
 int
 main(void)
@@ -89,8 +43,13 @@ main(void)
 	pit_init();
 	irq_unmask(0);			/* PIT */
 
-	/* Interrupts are still off (cli in start.s).  The iret in         */
-	/* start_task() loads EFLAGS with IF = 1 as it enters ring 3.      */
-	start_test_task();
+	/* Tasks that exist from boot.  Task 1 creates Task 3 itself.      */
+	/* The user tasks run at TMAX_TPRI - 1, one above the idle task.   */
+	create_task(1, first_task, TMAX_TPRI - 1, 1);
+	create_task(5, idle_task, TMAX_TPRI, 5);
+
+	/* Interrupts are still off (cli in start.s).  The iret that enters */
+	/* the first task loads EFLAGS with IF = 1.                         */
+	run_first_task(0);
 	return 0;			/* not reached */
 }

@@ -44,6 +44,37 @@ typedef INT		ER_UINT;	/* error code or unsigned integer */
 #define E_NOSPT		(-9)		/* unsupported function */
 #define E_TMOUT		(-50)		/* polling failed or timeout */
 
+/* === Object attributes, states and special IDs ========================= */
+
+#define TA_HLNG		0x00		/* task written in a high-level language */
+#define TA_ACT		0x02		/* cre_tsk: start the task right away */
+
+/* Task states (ref_tsk's tskstat) */
+#define TTS_NON		0x00		/* not created (0 = all of tsk[] at boot) */
+#define TTS_RUN		0x01		/* running on a CPU */
+#define TTS_RDY		0x02		/* ready to run */
+#define TTS_WAI		0x04		/* waiting */
+#define TTS_DMT		0x10		/* dormant: created, not activated */
+
+/* What a waiting task waits for (ref_tsk's tskwait) */
+#define TTW_SLP		0x0001		/* slp_tsk: a wakeup request */
+
+/* Priorities: 1 is the highest, TMAX_TPRI the lowest */
+#define TMIN_TPRI	1
+#define TMAX_TPRI	16
+
+/* === Packets ============================================================ */
+
+/* cre_tsk */
+typedef struct t_ctsk {
+	ATR	tskatr;		/* TA_HLNG, optionally | TA_ACT */
+	VP_INT	exinf;		/* passed to the task as its argument */
+	FP	task;		/* entry point: void task(VP_INT exinf) */
+	PRI	itskpri;	/* initial priority */
+	SIZE	stksz;		/* user stack size in bytes */
+	VP	stk;		/* user stack, or NULL: the kernel provides one */
+} T_CTSK;
+
 /* === Function codes ===================================================== */
 /* A user task puts one of these in EAX before int $0x99; the kernel's     */
 /* syscall_dispatch() (kernel/syscall.c) selects the service with it.      */
@@ -51,7 +82,19 @@ typedef INT		ER_UINT;	/* error code or unsigned integer */
 /* the rest to the implementation; -0xe3 and below are this kernel's own   */
 /* extended services (the same values as v0.0.1).                          */
 
+#define TFN_CRE_TSK		(-0x05)
+#define TFN_ACT_TSK		(-0x07)
+#define TFN_SLP_TSK		(-0x11)
+#define TFN_WUP_TSK		(-0x13)
+
 #define TFN_EXD_VGA_WRITE	(-0xe3)	/* print_at */
 #define TFN_EXD_VGA_DEC		(-0xe4)	/* print_dec_at */
+
+/* === Service calls (user side, lib/lib.c) ============================== */
+
+ER	cre_tsk(ID tskid, const T_CTSK *pk_ctsk);
+ER	act_tsk(ID tskid);
+ER	slp_tsk(void);
+ER	wup_tsk(ID tskid);
 
 #endif

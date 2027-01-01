@@ -1,243 +1,111 @@
 /* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
-#include "../include/itron.h"
-#include "../include/config.h"
-#include "../i386/kernelval.h"
-#include "../i386/smp.h"
-#include "types.h"
-#include "val.h"
-#include "sched.h"
-#include "sys_sem.h"
+/* sched.c -- task states and the scheduler                               */
+/*                                                                        */
+/* There are no linked lists here.  The "ready queue" and the wait queues */
+/* are simply the tasks in tsk[] whose tskstat / tskwait say so, and the   */
+/* order inside a queue is kept in tsk[].order: every time a task joins a  */
+/* queue it gets the next value of order_counter, so a smaller order means */
+/* "joined earlier".  With at most 16 tasks, scanning the whole table is   */
+/* cheap and much easier to follow than list manipulation.  (Production    */
+/* RTOSes use per-priority lists so that selection is O(1).)               */
+/*                                                                        */
+/*              make_ready()             schedule()                        */
+/*   TTS_DMT ────────────────▶ TTS_RDY ─────────────▶ TTS_RUN              */
+/*                               ▲  ◀──────────────────  │                 */
+/*                               │   schedule() picks    │ make_wait()     */
+/*                  make_ready() │   someone else        ▼                 */
+/*                               └──────────────────── TTS_WAI             */
 
-/* Big Kernel Lock ----------------------------------------------------------*/
-/* Single lock protecting all kernel data structures (tsk[], tsk_pri[],
- * semaphores, flags, pools, timeout lists).  Acquired at the entry points
- * (syscall, IRQ0, IRQ1, APIC timer1) and in sched_do_next_tsk.
- * video_lk remains separate to avoid deadlock with printk.              */
-unsigned long kernel_lk = 0;
+#include "kernel.h"
 
-INT	cpu_stat;
-INT	dispatch_stat;
-INT	next_tsk_flag[2];
+T_TSK	tsk[MAX_TSKID + 1];
+ID	run_tskid[NUM_CPUS];
 
-/* sched_init ---------------------------------------------------------------*/
+/* switch_request[cpu] = 1: "task states changed, run schedule() on this  */
+/* CPU at the next exit from the kernel".  Checked by switch_task()       */
+/* (i386/proc.c) on the way out of every interrupt and system call.       */
+int	switch_request[NUM_CPUS];
+
+/* Source of tsk[].order.  It would wrap after 2^32 queue entries; this    */
+/* kernel ignores that.                                                   */
+static UINT	order_counter;
+
+/* A state change on one CPU can matter to the other one too (a task     */
+/* made ready there, or a higher-priority task woken), so ask both.      */
+static void
+request_switch(void)
+{
+	int	cpu;
+
+	for (cpu = 0; cpu < NUM_CPUS; cpu++)
+		switch_request[cpu] = 1;
+}
+
+/* make_ready -- put a task at the tail of the ready queue of its priority. */
 void
-sched_init(void)
+make_ready(ID tskid)
 {
-	H	i;
-	for (i = TMIN_TPRI ; i <= TMAX_TPRI ; i ++) {
-		tsk_pri[i].next = &(tsk_pri[i]);
-		tsk_pri[i].prev = &(tsk_pri[i]);
-	}
-
-	cpu_stat = CPU_UNLOCK;
-	dispatch_stat = DISPATCH_ENABLE;
-
-	timeout.next = &timeout;
-	timeout.prev = &timeout;
-	next_tsk_flag[0] = next_tsk_flag[1] = 0;
+	order_counter++;
+	tsk[tskid].tskstat = TTS_RDY;
+	tsk[tskid].tskwait = 0;
+	tsk[tskid].order = order_counter;
+	request_switch();
 }
 
-/* sched_ins ----------------------------------------------------------------*/
-ER
-sched_ins(PRI pri, T_LINK* link)
-{
-	if (pri < TMIN_TPRI || pri > TMAX_TPRI)
-		return E_PAR;
-	/* caller holds kernel_lk */
-	link->next = &tsk_pri[pri];
-	link->prev = tsk_pri[pri].prev;
-	tsk_pri[pri].prev->next = link;
-	tsk_pri[pri].prev = link;
-	return E_OK;
-}
-
-/* sched_rem ----------------------------------------------------------------*/
+/* make_wait -- the task stops running until someone calls make_ready(). */
+/* It is placed at the tail of the wait queue it joins (tskwait says     */
+/* which one).                                                           */
 void
-sched_rem(T_LINK* link)
+make_wait(ID tskid, UINT tskwait)
 {
-	/* caller holds kernel_lk */
-	link->prev->next = link->next;
-	link->next->prev = link->prev;
+	order_counter++;
+	tsk[tskid].tskstat = TTS_WAI;
+	tsk[tskid].tskwait = tskwait;
+	tsk[tskid].order = order_counter;
+	request_switch();
 }
 
-/* sched_hold_tsk -----------------------------------------------------------*/
+/* running_task -- ID of the task that called the current service. */
 ID
-sched_hold_tsk(ID tskid, STAT s)
+running_task(void)
 {
-	/* caller holds kernel_lk */
-	sched_rem(&tsk[tskid].plink);
-	tsk[tskid].tskstat = s;
-	sched_ins(tsk[tskid].tskpri, &tsk[tskid].plink);
-	return E_OK;
+	return run_tskid[cpu_id()];
 }
 
-/* sched_next_tsk (this must be called by interrupt handler) ----------------*/
-/*                (don't call from system call) -----------------------------*/
-/* Signal both CPUs to reschedule so that cross-CPU wakeups work.           */
+/* runs_before -- should task a run before task b?                       */
+/* Higher priority (smaller number) first; within the same priority, the */
+/* one that became ready first.  The running task keeps the order it got */
+/* when it became ready, so it stays ahead of tasks of its own priority  */
+/* that became ready later: equal priority never preempts.               */
+static int
+runs_before(T_TSK *a, T_TSK *b)
+{
+	if (a->tskpri != b->tskpri)
+		return a->tskpri < b->tskpri;
+	return a->order < b->order;
+}
+
+/* schedule -- choose the task to run on this CPU and make it TTS_RUN.   */
+/* Only tasks bound to this CPU are candidates.  There is always one:    */
+/* each CPU has an idle task at the lowest priority that never waits.    */
 ID
-sched_next_tsk(W apic)
+schedule(int cpu)
 {
-	next_tsk_flag[0] = 1;
-	next_tsk_flag[1] = 1;
-	return E_OK;
-}
+	ID	old = run_tskid[cpu];
+	ID	best = 0;
+	ID	id;
 
-/* sched_do_next_tsk --------------------------------------------------------*/
-/* Find highest-priority RDY task for the specified CPU (via cpu affinity). */
-/* Handles preemption: temporarily sets current RUN task to RDY so it can  */
-/* be found again if no higher-priority task exists.                        */
+	if (tsk[old].tskstat == TTS_RUN)	/* still runnable: compete */
+		tsk[old].tskstat = TTS_RDY;
 
-ID
-sched_do_next_tsk(W apic)
-{
-	int	i;
-	T_LINK*	link;
-	T_TSK*	t;
-	ID	old_id;
-	int	was_run = 0;
-
-	smp_lock(&kernel_lk);
-
-	/* Mark current task as RDY for preemption support ------------------*/
-	old_id = c_tskid[apic];
-	if (old_id > 0 && old_id < MAX_TSKID &&
-	    tsk[old_id].tskstat == TTS_RUN) {
-		tsk[old_id].tskstat = TTS_RDY;
-		was_run = 1;
+	for (id = 1; id <= MAX_TSKID; id++) {
+		if (tsk[id].cpu != cpu || tsk[id].tskstat != TTS_RDY)
+			continue;
+		if (best == 0 || runs_before(&tsk[id], &tsk[best]))
+			best = id;
 	}
 
-	for (i = 1 ; i <= TMAX_TPRI ; i ++) {
-		link = tsk_pri[i].next;
-		while (link != &tsk_pri[i]) {
-			t = plink2tsk(link);
-			if (t->tskstat == TTS_RDY &&
-			    proc[t->tskid].cpu == apic) {
-				t->tskstat = TTS_RUN;
-				/* new task ---------------------------------*/
-				current_proc[apic] = &proc[t->tskid];
-				c_tskid[apic] = t->tskid;
-
-				smp_unlock(&kernel_lk);
-				return t->tskid;
-			}
-			link = link->next;
-		}
-	}
-
-	/* No RDY task found - restore old task ----------------------------*/
-	if (was_run) {
-		tsk[old_id].tskstat = TTS_RUN;
-	}
-
-	smp_unlock(&kernel_lk);
-	return E_ID;
-}
-
-/* sched_timeout_ins --------------------------------------------------------*/
-void
-sched_timeout_ins(T_TIMEOUT* t)
-{
-	T_TIMEOUT*	tp = timeout.next;
-	/* caller holds kernel_lk */
-	while (tp != &timeout) {
-		if (tp->delta >= t->delta) {
-			/* only adjust the immediate successor: it becomes
-			 * relative to t instead of to tp->prev.  Entries
-			 * beyond tp are still relative to tp, so they are
-			 * unchanged.                                       */
-			tp->delta -= t->delta;
-			break;
-		}
-		t->delta -= tp->delta;
-		tp = tp->next;
-	}
-	tp = tp->prev;
-	t->prev = tp;
-	tp->next->prev = t;
-	t->next = tp->next;
-	tp->next = t;
-}
-
-/* sched_timeout_rem --------------------------------------------------------*/
-void
-sched_timeout_rem(T_TIMEOUT* t)
-{
-	/* caller holds kernel_lk */
-	/* propagate delta to preserve absolute expiry of subsequent entries */
-	if (t->next != &timeout)
-		t->next->delta += t->delta;
-	t->prev->next = t->next;
-	t->next->prev = t->prev;
-	/* mark as not-in-queue (self-referencing) */
-	t->next = t;
-	t->prev = t;
-}
-
-/* sched_timeout_rem_if_exist -----------------------------------------------*/
-/* O(1) removal using self-referencing convention:
- * tlink.next == tlink means not in the timeout queue.                       */
-void
-sched_timeout_rem_if_exist(T_TIMEOUT* t)
-{
-	/* caller holds kernel_lk */
-	if (t->next == t)
-		return;		/* not in timeout queue */
-	sched_timeout_rem(t);
-}
-
-/* sched_timeout ------------------------------------------------------------*/
-/* Called every timer tick with delta=1.  Decrements the head entry's delta
- * and processes all expired entries (delta <= 0).
- *
- * 
- * Three bugs fixed vs original:
- *   Bug A: E_TMOUT was never set — task saw stale return value (E_OK)
- *   Bug B: non-WAI orphan entries were never removed, blocking the queue
- *   Bug C: only one entry per tick was processed, even when multiple expire
- */
-void
-sched_timeout(W apic, unsigned long delta)
-{
-	extern T_TIMEOUT	timeout;
-	extern T_TSK		tsk[];
-	T_TIMEOUT*		tp;
-	T_TSK*			tsk_ptr;
-	int			woken = 0;
-
-	/* caller holds kernel_lk */
-	tp = timeout.next;
-	if (tp == &timeout)
-		return;
-
-	tp->delta -= delta;
-
-	/* process all expired entries (Bug C: loop, not single) */
-	while (tp != &timeout && tp->delta <= 0) {
-		T_TIMEOUT *next = tp->next;
-
-		/* always remove expired entry regardless of tskstat (Bug B) */
-		if (next != &timeout)
-			next->delta += tp->delta;  /* carry residual (<= 0) */
-		tp->prev->next = next;
-		next->prev = tp->prev;
-		/* mark as not-in-queue (self-referencing) */
-		tp->next = tp;
-		tp->prev = tp;
-
-		tsk_ptr = tlink2tsk(tp);
-		if (tsk_ptr->tskstat == TTS_WAI) {
-			/* remove from object wait queue (sem/flg/dtq/...) */
-			if (tsk_ptr->wlink.next != &(tsk_ptr->wlink))
-				wlink_rem(&(tsk_ptr->wlink));
-			proc_set_return_value(tsk_ptr->proc, E_TMOUT);  /* Bug A */
-			tsk_ptr->tskstat = TTS_RDY;
-			sched_ins(tsk_ptr->tskpri, &(tsk_ptr->plink));
-			woken = 1;
-		}
-
-		tp = timeout.next;
-	}
-
-	if (woken)
-		sched_next_tsk(apic);
+	tsk[best].tskstat = TTS_RUN;
+	run_tskid[cpu] = best;
+	return best;
 }

@@ -306,7 +306,6 @@ PIT の 1 ティック ≈ 17ms (HZ=60) なので、TMO=20 は約 0.33 秒に相
 
 ## 関連ドキュメント
 
-- [コンテキストスイッチ](context-switch.md) — SAVE_ALL/RESTORE_ALL、pt_regs フレーム
-- [タイマー割り込み](timer-interrupt.md) — PIT/APIC タイマーと sched_timeout の呼び出し
+- [interrupt.md](interrupt.md) — PIT、pt_regs フレーム、コンテキストスイッチ
 - [interrupt.md §9](interrupt.md#9-システムコール) — システムコールの呼び出し規約と返却値
 - [ITRON ガイド](itron-guide.md) — ITRON 仕様のタスク状態遷移

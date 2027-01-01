@@ -5,7 +5,7 @@ CC      = gcc
 CFLAGS  = -Wall -m32 -ffreestanding -fno-pie -fno-stack-protector \
           -fno-asynchronous-unwind-tables -g
 
-OBJS    = syscall.o
+OBJS    = syscall.o sched.o sys_tsk.o user.o
 
 all: libkernel.a
 

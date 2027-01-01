@@ -22,8 +22,9 @@
 #   intr_pf          #PF, page fault            -> c_intr_fault(14, ...)
 #   intr_unexpected  every other vector         -> c_intr_unexpected()
 #
-# IRQ 0 and the system call leave through intr_return (RESTORE_ALL + iret).
-# start_task() enters a task for the first time through the same path.
+# IRQ 0 and the system call leave through intr_return, which is where a
+# context switch happens.  start_task() enters the first task through the
+# second half of the same path (intr_resume).
 
 .text
 
@@ -98,26 +99,46 @@ intr_syscall:
 	addl	$4, %esp		# drop the argument
 	jmp	intr_return
 
-# --- Common return path -----------------------------------------------------#
-# ESP points at a pt_regs frame.  RESTORE_ALL pops the registers, then iret
-# pops EIP, CS and EFLAGS -- and, when CS is a ring 3 selector, ESP and SS
-# as well, which switches back to the user stack and to ring 3.
+# --- Common return path and context switch ---------------------------------#
+# On entry ESP points at the pt_regs frame of the task that entered the
+# kernel.  switch_task(frame) (proc.c) returns the frame to resume: the same
+# one, or, if the scheduler chose another task, that task's frame, saved on
+# its own kernel stack when it last entered the kernel.
+#
+#   task A's kernel stack            task B's kernel stack
+#   ┌──────────────┐                 ┌──────────────┐
+#   │ A's pt_regs  │ ◀─ ESP now      │ B's pt_regs  │ ◀─ tsk[B].kern_esp
+#   └──────────────┘                 └──────────────┘
+#          │  movl %eax, %esp  (EAX = switch_task's return value)
+#          ▼
+#   RESTORE_ALL + iret pop B's registers: B continues where it stopped.
+#
+# A's frame stays where it is; switch_task stored its address in
+# tsk[A].kern_esp so that A can be resumed the same way later.
 intr_return:
+	pushl	%esp			# arg: this task's frame (= ESP before the push)
+	call	switch_task		# EAX = frame to resume
+	movl	%eax, %esp		# switch kernel stacks (drops the pushed arg too)
+
+# RESTORE_ALL pops the registers, then iret pops EIP, CS and EFLAGS -- and,
+# because CS is a ring 3 selector, ESP and SS as well, which switches back to
+# the task's user stack and to ring 3.
+intr_resume:
 	RESTORE_ALL
 	iret
 
 # --- start_task(frame) ------------------------------------------------------#
-# Start a task that has never run.  frame points at a pt_regs frame the
-# caller filled in by hand (user CS/SS/DS/ES selectors, entry EIP, user
+# Leave main() and enter the first task on this CPU.  frame is a pt_regs
+# frame built by proc_setup() (user CS/SS/DS/ES selectors, entry EIP, user
 # ESP, EFLAGS with IF=1).  Loading ESP with it makes the stack look exactly
-# as if the task had been interrupted at its entry point, so the normal
-# return path "resumes" it there, in ring 3.
+# as if the task had been interrupted at its entry point, so the second
+# half of the return path "resumes" it there, in ring 3.
 #
 #   stack on entry:  ESP+0 return address (never used), ESP+4 frame
 .globl start_task
 start_task:
 	movl	4(%esp), %esp		# ESP = frame
-	jmp	intr_return		# RESTORE_ALL + iret into the task
+	jmp	intr_resume		# RESTORE_ALL + iret into the task
 
 # --- #GP and #PF --------------------------------------------------------------#
 # Both exceptions push an error code, so the stack at entry is

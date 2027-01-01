@@ -6,7 +6,7 @@
 /* The switch below is the whole "system call table": one case per        */
 /* service this kernel implements.                                        */
 
-#include "../include/itron.h"
+#include "kernel.h"
 #include "../i386/video.h"
 
 /* === Extended services ================================================ */
@@ -34,6 +34,15 @@ syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3, VP_INT a4,
 		 VP_INT a5)
 {
 	switch (fncd) {
+	case TFN_CRE_TSK:
+		return sys_cre_tsk(a1, (const T_CTSK *)a2);
+	case TFN_ACT_TSK:
+		return sys_act_tsk(a1);
+	case TFN_SLP_TSK:
+		return sys_slp_tsk();
+	case TFN_WUP_TSK:
+		return sys_wup_tsk(a1);
+
 	case TFN_EXD_VGA_WRITE:
 		return sys_print_at(a1, a2, (const char *)a3, a4);
 	case TFN_EXD_VGA_DEC:

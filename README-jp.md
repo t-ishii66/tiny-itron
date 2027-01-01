@@ -235,7 +235,7 @@ RESTORE_ALL: ES,DS,EDI,ESI,EBP,EBX,EDX,ECX,EAX を pop
 iret:        CS:EIP, SS:ESP, EFLAGS をアトミックに復元 → 新タスクが Ring 3 で実行開始
 ```
 
-詳しくは [docs/jp/context-switch.md](docs/jp/context-switch.md) を参照。
+詳しくは [docs/jp/interrupt.md](docs/jp/interrupt.md#11-コンテキストスイッチ) を参照。
 
 ## ソース構成
 
@@ -296,16 +296,14 @@ docs/
 | [i386-architecture.md](docs/jp/i386-architecture.md) | GDT、IDT、TSS、PIC、ページング — i386 ハードウェア基礎 |
 | [boot.md](docs/jp/boot.md) | ブートセクタ、プロテクトモードへの移行、ビルドとリンカスクリプト |
 | [memory-map.md](docs/jp/memory-map.md) | 物理メモリ配置 |
-| [context-switch.md](docs/jp/context-switch.md) | SAVE_ALL/RESTORE_ALL とコンテキストスイッチの仕組み |
+| [kernel.md](docs/jp/kernel.md) | タスクの状態、TCB、スケジューラ、slp_tsk / wup_tsk |
 | [interrupt.md](docs/jp/interrupt.md) | IDT、PIC、PIT、TSS、システムコール (ユーザ → カーネル → 復帰) |
-| [timer-interrupt.md](docs/jp/timer-interrupt.md) | タイマー割り込みと SAVE_ALL/RESTORE_ALL の詳細 |
 | [smp-basics.md](docs/jp/smp-basics.md) | SMP 起動、APIC 設定、per-CPU データ |
 | [itron-guide.md](docs/jp/itron-guide.md) | ITRON API 入門 |
 | [keyboard.md](docs/jp/keyboard.md) | キーボードドライバと DTQ/MBF パイプライン |
 | [timeout.md](docs/jp/timeout.md) | タイムアウト機構 (tslp_tsk, trcv_dtq, twai_sem) |
 | [vga-text-mode.md](docs/jp/vga-text-mode.md) | VGA テキストモードプログラミング |
 | [gdb-debugging.md](docs/jp/gdb-debugging.md) | GDB デバッグガイド |
-| [source-guide.md](docs/jp/source-guide.md) | ソースファイルリファレンス |
 | [docs/refs/](docs/jp/refs/) | ファイルごとの詳細リファレンス |
 
 ## ITRON syscall 対応状況

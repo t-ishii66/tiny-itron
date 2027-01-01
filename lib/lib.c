@@ -37,6 +37,32 @@ call_kernel(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3, VP_INT a4, VP_INT a5)
 	return ret;
 }
 
+/* === Task management (itron.h) ======================================== */
+
+ER
+cre_tsk(ID tskid, const T_CTSK *pk_ctsk)
+{
+	return call_kernel(TFN_CRE_TSK, tskid, (VP_INT)pk_ctsk, 0, 0, 0);
+}
+
+ER
+act_tsk(ID tskid)
+{
+	return call_kernel(TFN_ACT_TSK, tskid, 0, 0, 0, 0);
+}
+
+ER
+slp_tsk(void)
+{
+	return call_kernel(TFN_SLP_TSK, 0, 0, 0, 0, 0);
+}
+
+ER
+wup_tsk(ID tskid)
+{
+	return call_kernel(TFN_WUP_TSK, tskid, 0, 0, 0, 0);
+}
+
 /* === Extended services (exd.h) ======================================== */
 
 void

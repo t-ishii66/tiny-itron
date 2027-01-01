@@ -1,7 +1,8 @@
 # 割り込みと例外
 
 CPU が割り込み・例外・システムコールを受けてから C の関数が呼ばれ、元の処理に戻るまでを説明する。
-対象ファイルは `i386/intr.s`、`i386/interrupt.c`、`i386/interrupt.h`、`kernel/syscall.c`、`lib/lib.c` である。
+対象ファイルは `i386/intr.s`、`i386/interrupt.c`、`i386/interrupt.h`、`i386/proc.c`、`kernel/syscall.c`、`lib/lib.c` である。
+どのタスクを選ぶか (スケジューリングの規則) は [kernel.md](kernel.md) で説明する。
 
 ---
 
@@ -18,6 +19,8 @@ CPU が割り込み・例外・システムコールを受けてから C の関�
                                      call c_intr_irq0   ── interrupt.c
                                                           timer_ticks++
                                                           PIC に EOI を送る
+                                   intr_return
+                                     call switch_task   ── 必要ならタスクを切り替える (§11)
                                      RESTORE_ALL   レジスタを戻す
                                      iret          割り込まれた場所へ戻る
 ```
@@ -297,8 +300,8 @@ CPU は TSS を GDT のディスクリプタ経由で参照する。`tss_init(cp
 CPU には「Ring 3 へジャンプする」命令がない。Ring 0 から Ring 3 へ移る方法は、
 Ring 3 のセレクタが入ったフレームから `iret` することである。
 
-`start_task(frame)` (intr.s) は、手で組んだ `pt_regs` フレームを ESP に入れ、
-共通の戻り道 `intr_return` (RESTORE_ALL + iret) へジャンプする。
+`start_task(frame)` (intr.s) は、`proc_setup()` (proc.c) が手で組んだ `pt_regs` フレームを ESP に入れ、
+共通の戻り道の後半 `intr_resume` (RESTORE_ALL + iret) へジャンプする。
 CPU から見ると、「タスクの入口で割り込まれていたタスクに戻る」のと区別がつかない。
 
 ```
@@ -316,6 +319,83 @@ CPU から見ると、「タスクの入口で割り込まれていたタスク�
 
 フレームはカーネルスタックの一番上に置く。こうすると、タスクが Ring 3 で割り込まれたとき、
 CPU と SAVE_ALL はまったく同じ位置に次のフレームを作る。
+
+ユーザースタックには、C の関数が呼ばれた直後と同じ形で「戻りアドレス」と引数 `exinf` を積む。
+戻りアドレスは 0 である。タスクの関数から戻ることは想定していない (`ext_tsk` は未実装)。
+
+---
+
+## 11. コンテキストスイッチ
+
+### 11.1 仕組み
+
+タスクを切り替える場所は 1 か所だけで、すべての割り込みとシステムコールの出口 `intr_return` である。
+
+```
+ intr_return:
+	pushl	%esp			# 引数 = いまのタスクのフレーム
+	call	switch_task		# EAX = 再開するフレーム
+	movl	%eax, %esp		# ← ここでスタックが別のタスクのものになる
+ intr_resume:
+	RESTORE_ALL
+	iret
+```
+
+`switch_task(frame)` (proc.c) は、再開すべきタスクのフレームのアドレスを返す。
+切り替えないなら受け取った `frame` をそのまま返し、切り替えるなら別のタスクのフレームを返す。
+それを ESP に入れてから RESTORE_ALL + iret を実行すると、別のタスクのレジスタが戻り、
+そのタスクが前回止まった場所から動き出す。
+
+```
+ タスク A のカーネルスタック              タスク B のカーネルスタック
+ ┌──────────────┐                     ┌──────────────┐
+ │ A の pt_regs │ ◀─ いまの ESP         │ B の pt_regs │ ◀─ tsk[B].kern_esp
+ └──────────────┘                     └──────────────┘
+        │ switch_task:
+        │   tsk[A].kern_esp = ESP      (A の続きの場所を覚える)
+        │   B = schedule(cpu)
+        │   tss.esp0 = B のカーネルスタックの一番上
+        │   return tsk[B].kern_esp
+        ▼
+ movl %eax, %esp → RESTORE_ALL → iret   B が動き出す
+```
+
+- A のフレームは A のカーネルスタックに残ったままになる。いつか A が選ばれたら、
+  同じ手順で `tsk[A].kern_esp` から再開する
+- TSS の `esp0` も B のスタックに変える。次に B が Ring 3 で割り込まれたとき、
+  CPU が B のカーネルスタックに切り替えるためである (§8)
+
+### 11.2 いつ切り替えるか
+
+`switch_task()` が実際にスケジューラを呼ぶのは、`switch_request[cpu]` が 1 のときだけである。
+タスクの状態が変わる操作 (`make_ready()` / `make_wait()`、[kernel.md](kernel.md)) がこのフラグを立てる。
+何も変わっていなければ、タイマー割り込みのたびに同じタスクへそのまま戻る。
+このカーネルのタスク切り替えは、タイムスライスではなくイベントで起きる。
+
+```
+ Task 1: wup_tsk(3) → int $0x99 → sys_wup_tsk → make_ready(3)  → switch_request = 1
+                                  intr_return → switch_task → schedule: Task 1 のまま (同じ優先度は割り込まない)
+ Task 1: slp_tsk()  → int $0x99 → sys_slp_tsk → make_wait(1)   → switch_request = 1
+                                  intr_return → switch_task → schedule: Task 3 を選ぶ
+                                  iret → Task 3 が slp_tsk の直後から動き出す
+```
+
+### 11.3 割り込みは入れ子にならない
+
+すべての IDT ゲートは割り込みゲート (§3) なので、CPU はカーネルに入った瞬間に IF = 0 にし、
+`iret` で Ring 3 へ戻るまで IF = 0 のままである。そのため、カーネルの実行中に別の割り込みが
+割り込むことはない。v0.0.1 にあった割り込みの入れ子の深さ (`k_nest0/1`) を数える必要もない。
+
+また、割り込みは常に Ring 3 で受けることになり、フレームは常に SS / ESP まで含む完全な形になる。
+`switch_task()` が扱うフレームは、どれも同じ大きさである。
+
+### 11.4 システムコールの戻り値と待ち
+
+`slp_tsk()` のように待ちに入るサービスも、C の関数としてはその場で `E_OK` を返す。
+`c_intr_syscall()` はそれを呼び出したタスク自身のフレーム (`regs->eax`) に書いてから
+`intr_return` へ進み、そこで別のタスクに切り替わる。
+待っていたタスクが後で選ばれると、フレームに書かれていた `E_OK` を EAX に受け取って
+`slp_tsk()` から戻る。
 
 `main()` は割り込みを許可しない (`sti` を実行しない)。最初のタスクに入る `iret` が、
 IF = 1 の EFLAGS を読み込むことで割り込みが有効になる。
