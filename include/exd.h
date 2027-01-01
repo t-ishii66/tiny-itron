@@ -15,4 +15,10 @@ void print_at(int row, int col, const char *s, UB attr);
 /* Write n in decimal, right-justified in width columns, at (row, col). */
 void print_dec_at(int row, int col, UW n, int width, UB attr);
 
+/* Write count copies of character c at (row, col). */
+void fill_at(int row, int col, int count, char c, UB attr);
+
+/* Send keyboard characters to data queue dtqid (0: nowhere, the default). */
+void set_key_dtq(ID dtqid);
+
 #endif

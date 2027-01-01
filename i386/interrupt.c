@@ -5,6 +5,8 @@
 /*                                                                        */
 /*   PIT ──IRQ 0──▶ PIC ──vector 0x80──▶ CPU ──IDT[0x80]──▶ intr_irq0     */
 /*   (intr.s) ──▶ c_intr_irq0() ──▶ EOI to the PIC ──▶ iret               */
+/*                                                                        */
+/* IRQ 1 (keyboard) takes the same path with vector 0x81 / intr_irq1.     */
 
 #include "../kernel/kernel.h"
 #include "x86.h"
@@ -16,6 +18,7 @@ ER_UINT syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3,
 
 /* Entry points in intr.s */
 void intr_irq0(void);
+void intr_irq1(void);
 void intr_syscall(void);
 void intr_gp(void);
 void intr_pf(void);
@@ -75,6 +78,7 @@ idt_init(void)
 	set_gate(13, intr_gp, GATE_KERNEL);		/* #GP */
 	set_gate(14, intr_pf, GATE_KERNEL);		/* #PF */
 	set_gate(VECT_IRQ0, intr_irq0, GATE_KERNEL);	/* PIT */
+	set_gate(VECT_IRQ0 + 1, intr_irq1, GATE_KERNEL);	/* keyboard */
 	set_gate(VECT_SYSCALL, intr_syscall, GATE_USER);	/* int $0x99 */
 
 	idtr.limit = sizeof(idt) - 1;
@@ -232,6 +236,14 @@ c_intr_irq0(void)
 
 	/* Tell the master PIC we are done.  Until it gets EOI it delivers */
 	/* no further IRQ of this or lower priority.                       */
+	outb(PIC_MASTER_CMD, PIC_EOI);
+}
+
+/* c_intr_irq1 -- keyboard (called from intr_irq1 in intr.s).           */
+void
+c_intr_irq1(void)
+{
+	key_intr();		/* keyboard.c */
 	outb(PIC_MASTER_CMD, PIC_EOI);
 }
 

@@ -145,6 +145,16 @@ video_write_at(int row, int col, const char *s, unsigned char attr)
 		VGA_TEXT[row * VGA_COLS + col] = (attr << 8) | (unsigned char)*s;
 }
 
+/* video_fill_at -- write count copies of c at (row, col). */
+void
+video_fill_at(int row, int col, int count, char c, unsigned char attr)
+{
+	int	i;
+
+	for (i = 0; i < count && col + i < VGA_COLS; i++)
+		VGA_TEXT[row * VGA_COLS + col + i] = (attr << 8) | (unsigned char)c;
+}
+
 /* video_write_dec_at -- write n in decimal, right-justified in width    */
 /* columns (padded with spaces on the left), at (row, col).              */
 void

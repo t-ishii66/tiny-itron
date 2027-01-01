@@ -27,7 +27,7 @@ ASFLAGS = --32 -g
 LDFLAGS = -m elf_i386 -T kernel.ld --no-warn-rwx-segments --no-warn-execstack
 
 # The order does not matter: kernel.ld puts .start (start.s) at 0x3000.
-OBJS    = start.o main.o video.o intr.o interrupt.o proc.o
+OBJS    = start.o main.o video.o intr.o interrupt.o proc.o keyboard.o
 
 # Built first by the top-level Makefile (kernel/ then lib/).
 LIBS    = ../kernel/libkernel.a ../lib/libc.a
@@ -53,6 +53,12 @@ kernel: $(OBJS) $(LIBS) kernel.ld
 		echo "kernel is $$size bytes; boot.s loads only $(KERNEL_MAX)"; \
 		rm -f kernel; exit 1; \
 	fi
+
+# Every object is rebuilt when any header changes.  Coarse, but a stale
+# object compiled against an old struct layout (say, T_TSK) is a bug that
+# is very hard to see, and the whole build takes a few seconds.
+HEADERS = $(wildcard *.h ../kernel/*.h ../include/*.h)
+$(OBJS): $(HEADERS)
 
 %.o: %.c
 	$(CC) -c $(CFLAGS) $<

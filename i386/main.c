@@ -1,7 +1,7 @@
 /* Copyright (c) 2000 by t-ishii66. All rights reserved. ---------------*/
 /* main.c -- C entry point, called from start.s on each CPU              */
 /*                                                                        */
-/* Step 4 of the v0.1.0 rewrite: CPU 0 only.  main() initialises the      */
+/* Step 6 of the v0.1.0 rewrite: CPU 0 only.  main() initialises the      */
 /* hardware, creates the tasks that exist from boot, and hands the CPU    */
 /* to the scheduler.                                                      */
 
@@ -12,6 +12,7 @@
 
 /* Demo tasks (kernel/user.c) */
 void first_task(VP_INT exinf);
+void second_task(VP_INT exinf);
 void idle_task(VP_INT exinf);
 
 /* create_task -- create and start a boot-time task on the calling CPU. */
@@ -42,10 +43,13 @@ main(void)
 	pic_init();
 	pit_init();
 	irq_unmask(0);			/* PIT */
+	irq_unmask(1);			/* keyboard */
 
-	/* Tasks that exist from boot.  Task 1 creates Task 3 itself.      */
-	/* The user tasks run at TMAX_TPRI - 1, one above the idle task.   */
+	/* Tasks that exist from boot.  Task 1 creates Task 3 and Task 2   */
+	/* creates Task 4.  The user tasks run at TMAX_TPRI - 1, one above */
+	/* the idle task.  (Step 7 moves Task 2 to CPU 1.)                 */
 	create_task(1, first_task, TMAX_TPRI - 1, 1);
+	create_task(2, second_task, TMAX_TPRI - 1, 2);
 	create_task(5, idle_task, TMAX_TPRI, 5);
 
 	/* Interrupts are still off (cli in start.s).  The iret that enters */

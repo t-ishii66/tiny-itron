@@ -1,7 +1,7 @@
 # 割り込みと例外
 
 CPU が割り込み・例外・システムコールを受けてから C の関数が呼ばれ、元の処理に戻るまでを説明する。
-対象ファイルは `i386/intr.s`、`i386/interrupt.c`、`i386/interrupt.h`、`i386/proc.c`、`kernel/syscall.c`、`lib/lib.c` である。
+対象ファイルは `i386/intr.s`、`i386/interrupt.c`、`i386/interrupt.h`、`i386/proc.c`、`i386/keyboard.c`、`kernel/syscall.c`、`lib/lib.c` である。
 どのタスクを選ぶか (スケジューリングの規則) は [kernel.md](kernel.md) で説明する。
 
 ---
@@ -35,7 +35,7 @@ CPU は割り込み・例外を 0〜255 の番号 (ベクタ) で区別する。
 | ベクタ | 発生源 | このカーネルでの受け口 |
 |-------:|--------|----------------------|
 | 0〜31 | CPU の例外 (Intel が予約) | 13 (#GP) と 14 (#PF) は専用、他は共通 |
-| 0x80〜0x87 | IRQ 0〜7 (マスタ PIC) | 0x80 (IRQ 0, PIT) |
+| 0x80〜0x87 | IRQ 0〜7 (マスタ PIC) | 0x80 (IRQ 0, PIT)、0x81 (IRQ 1, キーボード) |
 | 0x90〜0x97 | IRQ 8〜15 (スレーブ PIC) | 使わない |
 | 0x99 | `int $0x99` (システムコール) | `intr_syscall` |
 | その他 | — | 共通 (`intr_unexpected`) |
@@ -401,6 +401,57 @@ CPU と SAVE_ALL はまったく同じ位置に次のフレームを作る。
 
 `main()` は割り込みを許可しない (`sti` を実行しない)。最初のタスクに入る `iret` が、
 IF = 1 の EFLAGS を読み込むことで割り込みが有効になる。
+
+---
+
+## 12. キーボード (IRQ 1)
+
+### 12.1 流れ
+
+キーを押すと、キーボードコントローラが IRQ 1 を上げる。受け口はタイマーと同じ形で、
+`intr_irq1` (intr.s) → `c_intr_irq1()` (interrupt.c) → `key_intr()` (keyboard.c) と進む。
+
+```
+ キー ──▶ キーボードコントローラ ──IRQ 1──▶ PIC ──ベクタ 0x81──▶ CPU 0
+   intr_irq1:  SAVE_ALL → c_intr_irq1()
+                            key_intr():  inb(0x60) でスキャンコードを読む
+                                         文字に変換する
+                                         sys_ipsnd_dtq(key_dtq_id, 文字)
+                            PIC に EOI を送る
+               intr_return → switch_task → RESTORE_ALL → iret
+```
+
+割り込みハンドラは文字をデータキューに送るだけで、画面への表示はしない。
+表示するのはキーボードタスク (Task 4) で、`rcv_dtq` で文字を待っている
+([kernel.md §7](kernel.md#7-セマフォデータキューメッセージバッファ))。
+`sys_ipsnd_dtq()` が待っている Task 4 を実行可能にすると `switch_request` が立ち、
+同じ IRQ 1 の出口 `intr_return` で Task 4 に切り替わる。
+
+送り先のデータキュー ID `key_dtq_id` は、Task 4 が起動時に拡張サービス `set_key_dtq(2)` で設定する。
+それまでの 0 のあいだ、キーは捨てる。
+
+### 12.2 スキャンコード
+
+キーボードコントローラはポート 0x60 に「スキャンコード」を置く。
+キーを押したときと離したときの両方で 1 バイトずつ届き、離したときはビット 7 が 1 になる
+(BIOS の初期設定のスキャンコードセット 1)。
+
+| スキャンコード | 意味 | `key_intr()` の処理 |
+|---------------|------|-------------------|
+| 0x2a / 0x36 (離すと 0xaa / 0xb6) | 左右の Shift | `shift_down` を 1 / 0 にする |
+| 0x1d (離すと 0x9d) | Ctrl | `ctrl_down` を 1 / 0 にする |
+| 0x01〜0x39 | 主要なキー | `normal_map[]` / `shift_map[]` で文字にする |
+| ビット 7 が 1 のもの | キーを離した | 無視する |
+| 0x3a 以上 | ファンクションキーなど | 無視する |
+
+Enter は `'\r'`、Backspace は `'\b'` になる。
+
+### 12.3 Ctrl+C
+
+Ctrl を押したまま C (スキャンコード 0x2e) を押すと、`key_intr()` は画面に
+「System halted.」と出し、キーボードコントローラのポート 0x64 にコマンド 0xFE を書く。
+0xFE は CPU のリセット線を動かすコマンドである。`run.sh` は QEMU を `-no-reboot` 付きで
+起動するので、QEMU は再起動せずに終了する。
 
 ---
 

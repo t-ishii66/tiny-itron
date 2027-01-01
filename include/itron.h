@@ -48,6 +48,7 @@ typedef INT		ER_UINT;	/* error code or unsigned integer */
 
 #define TA_HLNG		0x00		/* task written in a high-level language */
 #define TA_ACT		0x02		/* cre_tsk: start the task right away */
+#define TA_TFIFO	0x00		/* waiting tasks are served in FIFO order */
 
 /* Task states (ref_tsk's tskstat) */
 #define TTS_NON		0x00		/* not created (0 = all of tsk[] at boot) */
@@ -59,6 +60,9 @@ typedef INT		ER_UINT;	/* error code or unsigned integer */
 /* What a waiting task waits for (ref_tsk's tskwait) */
 #define TTW_SLP		0x0001		/* slp_tsk: a wakeup request */
 #define TTW_DLY		0x0002		/* dly_tsk: time to pass */
+#define TTW_SEM		0x0004		/* wai_sem: a semaphore resource */
+#define TTW_RDTQ	0x0020		/* rcv_dtq: data in a data queue */
+#define TTW_RMBF	0x0200		/* trcv_mbf: a message in a message buffer */
 
 /* Timeouts and delays are counted in PIT ticks (HZ = 60, ~16.7 ms).    */
 /* (uITRON 4.0 recommends milliseconds; ticks keep the arithmetic out.) */
@@ -81,6 +85,28 @@ typedef struct t_ctsk {
 	VP	stk;		/* user stack, or NULL: the kernel provides one */
 } T_CTSK;
 
+/* cre_sem */
+typedef struct t_csem {
+	ATR	sematr;		/* TA_TFIFO */
+	UINT	isemcnt;	/* initial number of resources */
+	UINT	maxsem;		/* maximum number of resources */
+} T_CSEM;
+
+/* cre_dtq */
+typedef struct t_cdtq {
+	ATR	dtqatr;		/* TA_TFIFO */
+	UINT	dtqcnt;		/* capacity in data (words) */
+	VP	dtq;		/* storage, or NULL: the kernel provides it */
+} T_CDTQ;
+
+/* cre_mbf */
+typedef struct t_cmbf {
+	ATR	mbfatr;		/* TA_TFIFO */
+	UINT	maxmsz;		/* largest message in bytes */
+	SIZE	mbfsz;		/* storage size in bytes */
+	VP	mbf;		/* storage, or NULL: the kernel provides it */
+} T_CMBF;
+
 /* === Function codes ===================================================== */
 /* A user task puts one of these in EAX before int $0x99; the kernel's     */
 /* syscall_dispatch() (kernel/syscall.c) selects the service with it.      */
@@ -93,9 +119,20 @@ typedef struct t_ctsk {
 #define TFN_SLP_TSK		(-0x11)
 #define TFN_WUP_TSK		(-0x13)
 #define TFN_DLY_TSK		(-0x19)
+#define TFN_CRE_SEM		(-0x21)
+#define TFN_SIG_SEM		(-0x23)
+#define TFN_WAI_SEM		(-0x25)
+#define TFN_POL_SEM		(-0x26)
+#define TFN_CRE_DTQ		(-0x31)
+#define TFN_RCV_DTQ		(-0x39)
+#define TFN_CRE_MBF		(-0x89)
+#define TFN_PSND_MBF		(-0x8e)
+#define TFN_TRCV_MBF		(-0x93)
 
 #define TFN_EXD_VGA_WRITE	(-0xe3)	/* print_at */
 #define TFN_EXD_VGA_DEC		(-0xe4)	/* print_dec_at */
+#define TFN_EXD_VGA_FILL	(-0xe6)	/* fill_at */
+#define TFN_EXD_SET_KEY_DTQ	(-0xe8)	/* set_key_dtq */
 
 /* === Service calls (user side, lib/lib.c) ============================== */
 
@@ -104,5 +141,17 @@ ER	act_tsk(ID tskid);
 ER	slp_tsk(void);
 ER	wup_tsk(ID tskid);
 ER	dly_tsk(RELTIM dlytim);
+
+ER	cre_sem(ID semid, const T_CSEM *pk_csem);
+ER	sig_sem(ID semid);
+ER	wai_sem(ID semid);
+ER	pol_sem(ID semid);
+
+ER	cre_dtq(ID dtqid, const T_CDTQ *pk_cdtq);
+ER	rcv_dtq(ID dtqid, VP_INT *p_data);
+
+ER	cre_mbf(ID mbfid, const T_CMBF *pk_cmbf);
+ER	psnd_mbf(ID mbfid, VP msg, UINT msgsz);
+ER_UINT	trcv_mbf(ID mbfid, VP msg, TMO tmout);
 
 #endif

@@ -53,7 +53,7 @@ sys_slp_tsk(void)
 		tsk[me].wupcnt--;
 		return E_OK;
 	}
-	make_wait(me, TTW_SLP, TMO_FEVR);
+	make_wait(me, TTW_SLP, 0, TMO_FEVR);
 	return E_OK;
 }
 
@@ -76,6 +76,6 @@ sys_dly_tsk(RELTIM dlytim)
 {
 	if (dlytim == 0)
 		return E_OK;
-	make_wait(running_task(), TTW_DLY, dlytim);
+	make_wait(running_task(), TTW_DLY, 0, dlytim);
 	return E_OK;
 }

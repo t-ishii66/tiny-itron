@@ -57,14 +57,16 @@ make_ready(ID tskid)
 
 /* make_wait -- the task stops running until release_wait() (or, for a  */
 /* timed wait, until tmout ticks have passed).  It is placed at the tail */
-/* of the wait queue it joins; tskwait says which one.                   */
+/* of the wait queue it joins; tskwait and wobjid say which one (e.g.    */
+/* TTW_SEM and semaphore 1).                                             */
 /* tmout: a number of ticks (> 0), or TMO_FEVR to wait without limit.    */
 void
-make_wait(ID tskid, UINT tskwait, TMO tmout)
+make_wait(ID tskid, UINT tskwait, ID wobjid, TMO tmout)
 {
 	order_counter++;
 	tsk[tskid].tskstat = TTS_WAI;
 	tsk[tskid].tskwait = tskwait;
+	tsk[tskid].wobjid = wobjid;
 	tsk[tskid].lefttmo = tmout;
 	tsk[tskid].order = order_counter;
 	request_switch();
@@ -78,6 +80,26 @@ release_wait(ID tskid, ER ercd)
 {
 	proc_set_return(tskid, ercd);
 	make_ready(tskid);
+}
+
+/* first_waiter -- the head of a wait queue: of the tasks waiting for   */
+/* (tskwait, wobjid), the one that started waiting first.  0 if none.   */
+/* All objects in this kernel serve waiting tasks in FIFO order        */
+/* (TA_TFIFO); TA_TPRI would compare tskpri first, as schedule() does.  */
+ID
+first_waiter(UINT tskwait, ID wobjid)
+{
+	ID	best = 0;
+	ID	id;
+
+	for (id = 1; id <= MAX_TSKID; id++) {
+		if (tsk[id].tskstat != TTS_WAI || tsk[id].tskwait != tskwait
+		    || tsk[id].wobjid != wobjid)
+			continue;
+		if (best == 0 || tsk[id].order < tsk[best].order)
+			best = id;
+	}
+	return best;
 }
 
 /* sched_tick -- called by the PIT interrupt (HZ times a second).        */

@@ -17,12 +17,13 @@
 #
 # Entry points in this file:
 #   intr_irq0        IRQ 0, PIT timer           -> c_intr_irq0()
+#   intr_irq1        IRQ 1, keyboard            -> c_intr_irq1()
 #   intr_syscall     int $0x99, system call     -> c_intr_syscall(regs)
 #   intr_gp          #GP, general protection    -> c_intr_fault(13, ...)
 #   intr_pf          #PF, page fault            -> c_intr_fault(14, ...)
 #   intr_unexpected  every other vector         -> c_intr_unexpected()
 #
-# IRQ 0 and the system call leave through intr_return, which is where a
+# The IRQs and the system call leave through intr_return, which is where a
 # context switch happens.  start_task() enters the first task through the
 # second half of the same path (intr_resume).
 
@@ -84,6 +85,13 @@
 intr_irq0:
 	SAVE_ALL
 	call	c_intr_irq0		# count the tick, send EOI to the PIC
+	jmp	intr_return
+
+# --- IRQ 1: keyboard --------------------------------------------------------#
+.globl intr_irq1
+intr_irq1:
+	SAVE_ALL
+	call	c_intr_irq1		# read the key, send EOI to the PIC
 	jmp	intr_return
 
 # --- int $0x99: system call -------------------------------------------------#

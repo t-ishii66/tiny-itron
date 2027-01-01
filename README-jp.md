@@ -300,7 +300,6 @@ docs/
 | [interrupt.md](docs/jp/interrupt.md) | IDT、PIC、PIT、TSS、システムコール (ユーザ → カーネル → 復帰) |
 | [smp-basics.md](docs/jp/smp-basics.md) | SMP 起動、APIC 設定、per-CPU データ |
 | [itron-guide.md](docs/jp/itron-guide.md) | ITRON API 入門 |
-| [keyboard.md](docs/jp/keyboard.md) | キーボードドライバと DTQ/MBF パイプライン |
 | [vga-text-mode.md](docs/jp/vga-text-mode.md) | VGA テキストモードプログラミング |
 | [gdb-debugging.md](docs/jp/gdb-debugging.md) | GDB デバッグガイド |
 | [docs/refs/](docs/jp/refs/) | ファイルごとの詳細リファレンス |

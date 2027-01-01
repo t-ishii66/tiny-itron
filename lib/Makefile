@@ -13,6 +13,10 @@ libc.a: $(OBJS)
 	rm -f $@
 	ar rcs $@ $(OBJS)
 
+# Rebuild every object when any header changes (see i386/Makefile).
+HEADERS = $(wildcard ../include/*.h)
+$(OBJS): $(HEADERS)
+
 %.o: %.c
 	$(CC) -c $(CFLAGS) $<
 
