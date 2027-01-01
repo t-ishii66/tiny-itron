@@ -4,6 +4,11 @@
 a.out
 
 # Build artifacts - i386
+i386/_kernel
+i386/_kernel_dbg
+i386/kernel
+i386/i386
+i386/floppy.img
 i386/genasm
 i386/elf
 i386/table.s
