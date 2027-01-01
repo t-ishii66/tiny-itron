@@ -25,7 +25,7 @@ ASFLAGS = --32 -g
 LDFLAGS = -m elf_i386 -T kernel.ld --no-warn-rwx-segments --no-warn-execstack
 
 # The order does not matter: kernel.ld puts .start (start.s) at 0x3000.
-OBJS    = start.o main.o video.o
+OBJS    = start.o main.o video.o intr.o interrupt.o
 
 # boot.s loads SECTORS (= 128) sectors, so the raw kernel image must not
 # exceed 128 * 512 bytes.  Keep in sync with SECTORS in boot/boot.s.
