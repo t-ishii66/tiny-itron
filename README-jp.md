@@ -121,7 +121,7 @@ sudo apt install qemu-system-x86
 sudo apt install gdb
 ```
 
-詳しくは [docs/jp/build-system.md](docs/jp/build-system.md) を参照。
+詳しくは [docs/jp/boot.md](docs/jp/boot.md) を参照。
 
 ## ビルドと実行
 
@@ -294,8 +294,7 @@ docs/
 |---|---|
 | [system-overview.md](docs/jp/system-overview.md) | アーキテクチャ概要 — 全体像を最初に読む |
 | [i386-architecture.md](docs/jp/i386-architecture.md) | GDT、IDT、TSS、PIC、ページング — i386 ハードウェア基礎 |
-| [build-system.md](docs/jp/build-system.md) | ビルドプロセス、リンカスクリプト、環境構築 |
-| [boot-sector.md](docs/jp/boot-sector.md) | ブートセクタとフロッピーロード |
+| [boot.md](docs/jp/boot.md) | ブートセクタ、プロテクトモードへの移行、ビルドとリンカスクリプト |
 | [memory-map.md](docs/jp/memory-map.md) | 物理メモリ配置 |
 | [context-switch.md](docs/jp/context-switch.md) | SAVE_ALL/RESTORE_ALL とコンテキストスイッチの仕組み |
 | [syscall.md](docs/jp/syscall.md) | syscall 処理フロー (ユーザ → カーネル → 復帰) |

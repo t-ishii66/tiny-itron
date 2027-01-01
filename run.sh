@@ -12,13 +12,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 IMAGE="$SCRIPT_DIR/i386/i386"
 FLOPPY="$SCRIPT_DIR/i386/floppy.img"
 
-# Build if needed
-if [ ! -f "$IMAGE" ]; then
-    echo "Building kernel..."
-    make -C "$SCRIPT_DIR/kernel"
-    make -C "$SCRIPT_DIR/lib"
-    make -C "$SCRIPT_DIR/i386"
-fi
+# Build (make only rebuilds what changed, so this is cheap when up to date)
+make -C "$SCRIPT_DIR"
 
 # Create a 1.44MB floppy image
 dd if=/dev/zero of="$FLOPPY" bs=512 count=2880 2>/dev/null

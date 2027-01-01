@@ -1,53 +1,60 @@
 # Copyright (c) 2000 by t-ishii66. All rights reserved. -----------------#
-# Allegro --------------------------------------------------------------------#
+# i386/Makefile -- build the bootable image i386/i386
+#
+#   boot/boot.s ──as/ld──▶ boot/boot   (512-byte boot sector, raw binary)
+#   *.s *.c     ──as/gcc─▶ *.o ──ld (kernel.ld)──▶ _kernel (ELF, symbols for GDB)
+#   _kernel     ──objcopy -O binary──▶ kernel  (raw image, starts at 0x3000)
+#   boot/boot + kernel ──cat──▶ i386       (written to the floppy by run.sh)
 
-CC = gcc
-CFLAGS = -Wall -m32 -fno-pie -fno-stack-protector -fno-builtin -g
-LD = ld
-AS = as
-LDFLAGS = -m elf_i386 -n -T kernel.ld -static
-ITRON_DIR = ../kernel
-ITRON =	$(ITRON_DIR)/libkernel.a\
-	../lib/libc.a
+CC      = gcc
+AS      = as
+LD      = ld
+OBJCOPY = objcopy
 
-OBJS = run.o main.o i8259.o video.o klib.o intr.o interrupt.o floppy.o\
-	syscall.o keyboard.o proc.o tss.o 386.o page.o\
-	timer.o kernelval.o smp.o $(ITRON)
+# -m32 / --32 / -m elf_i386 : 32-bit x86 code on a 64-bit host
+# -ffreestanding            : no hosted C library (we still get <stdarg.h>)
+# -fno-pie                  : absolute addresses, as kernel.ld expects
+# -fno-stack-protector      : the canary check would call into libc
+# -fno-asynchronous-unwind-tables : no .eh_frame (nothing would use it)
+# -g                        : debug info in _kernel for GDB
+CFLAGS  = -Wall -m32 -ffreestanding -fno-pie -fno-stack-protector \
+          -fno-asynchronous-unwind-tables -g
+ASFLAGS = --32 -g
+# The kernel has one RWX segment and no GNU-stack note on purpose (there is
+# no OS to enforce W^X); silence the two linker warnings about that.
+LDFLAGS = -m elf_i386 -T kernel.ld --no-warn-rwx-segments --no-warn-execstack
 
-all: start genasm kernel table
-	cat boot/boot table start kernel > i386
+# The order does not matter: kernel.ld puts .start (start.s) at 0x3000.
+OBJS    = start.o main.o video.o
 
-# start (16 bit boot) --------------------------------------------------------#
-start: start.o
-	$(LD) -m elf_i386 --oformat binary -Ttext 0x0 -o start start.o
-start.o: start.s
-	$(AS) --32 -o start.o start.s
+# boot.s loads SECTORS (= 128) sectors, so the raw kernel image must not
+# exceed 128 * 512 bytes.  Keep in sync with SECTORS in boot/boot.s.
+KERNEL_MAX = 65536
 
-kernel	: elf $(OBJS)
-	$(LD) $(LDFLAGS) -e run -o _kernel $(OBJS)
-	cp _kernel _kernel_dbg
-	strip _kernel
-	cp	/dev/null kernel
-	./elf _kernel kernel
+all: i386
 
-elf	: elf.c
-	$(CC) -o elf elf.c
-%.o	: %.c
+i386: boot/boot kernel
+	cat boot/boot kernel > i386
+
+boot/boot: boot/boot.s
+	$(AS) --32 -o boot/boot.o boot/boot.s
+	$(LD) -m elf_i386 --oformat binary -Ttext 0x0 -e start -o boot/boot boot/boot.o
+
+kernel: $(OBJS) kernel.ld
+	$(LD) $(LDFLAGS) -o _kernel $(OBJS)
+	$(OBJCOPY) -O binary _kernel kernel
+	@size=$$(wc -c < kernel); \
+	if [ $$size -gt $(KERNEL_MAX) ]; then \
+		echo "kernel is $$size bytes; boot.s loads only $(KERNEL_MAX)"; \
+		rm -f kernel; exit 1; \
+	fi
+
+%.o: %.c
 	$(CC) -c $(CFLAGS) $<
-%.o	: %.s
-	$(AS) --32 --gstabs -o $@ $<
-
-table: table.o
-	$(LD) -m elf_i386 --oformat binary -Ttext 0x0 -o table table.o
-table.o: table.s
-	$(AS) --32 -o table.o table.s
-table.s: genasm
-	./genasm
-
-genasm: genasm.c
-	$(CC) -o genasm genasm.c
+%.o: %.s
+	$(AS) $(ASFLAGS) -o $@ $<
 
 clean:
-	rm -rf *.o
-	rm -f table.s
-	rm -f genasm
+	rm -f *.o boot/boot.o boot/boot _kernel kernel i386
+
+.PHONY: all clean

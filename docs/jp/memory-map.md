@@ -339,7 +339,7 @@ Makefile は 4 つのバイナリファイルを `cat` で単純に連結して�
 リンカスクリプト `kernel.ld` の開始アドレス (`. = 0x3400`) はこの計算結果と一致する
 必要があり、逆に言えば table や start の `.org` 値を変更したら `kernel.ld` も
 変更しなければカーネルのアドレスが壊れる。
-詳細は [boot-sector.md のセクション 10](boot-sector.md#10-フロッピーディスクイメージの構造) を参照。
+詳細は [boot.md](boot.md#23-フロッピーイメージの構造) を参照。
 
 ---
 
@@ -770,7 +770,7 @@ APIC にアクセスできる。APIC ページは Supervisor + cache-disable に
 
 ### ビルド後のアドレスを確認する
 
-`.user_text` の配置アドレスはソース量により変動する (詳細は [build-system.md](build-system.md#リンカスクリプト-kernelld-の詳細) を参照)。
+`.user_text` の配置アドレスはソース量により変動する (詳細は [boot.md](boot.md#24-リンカスクリプト-kernelld) を参照)。
 ビルド後に以下のコマンドで実際のアドレスを確認できる:
 
 ```bash
