@@ -1,7 +1,7 @@
-# コードを読む 1: ビルドとブート
+# 4. コードを読む: ビルドとブート
 
 `make` がどのファイルからどのファイルを作るかと、BIOS がブートセクタを読んでから C の `main()` / `ap_main()` が呼ばれるまでのコードを読む。
-仕組みの全体像は [boot.md](boot.md) にあり、この章はそのコード側の説明である。
+仕組みの全体像は [03-boot.md](03-boot.md) にあり、この章はそのコード側の説明である。
 
 | ファイル | 行数 | 役割 |
 |---|---:|---|
@@ -71,7 +71,7 @@ KERNEL_MAX = 65536
 | `-fno-pie` | Ubuntu の GCC は既定で位置独立コードを作るが、kernel.ld は絶対アドレス (0x3000〜) に置く |
 | `-fno-stack-protector` | スタック検査に失敗すると libc の `__stack_chk_fail` を呼ぶが、それは存在しない |
 | `-fno-asynchronous-unwind-tables` | 巻き戻し用の表 `.eh_frame` を作らない。誰も使わない |
-| `-g` | `_kernel` を GDB で読むためのデバッグ情報 ([debug.md](debug.md)) |
+| `-g` | `_kernel` を GDB で読むためのデバッグ情報 ([14-debug.md](14-debug.md)) |
 | `--no-warn-rwx-segments` / `--no-warn-execstack` | カーネルは読み書き実行可能な 1 つのセグメントで、GNU-stack の印もない。W^X を強制する OS がないので、わざとそうしている。その警告を止める |
 
 - `OBJS` の並び順は配置に関係しない。0x3000 に来るのは kernel.ld が先頭に置く `.start` セクション (start.s) である (§2.1)
@@ -114,7 +114,7 @@ kernel: $(OBJS) $(LIBS) kernel.ld
 
 ## 2. リンカスクリプト (kernel.ld)
 
-各セクションの順番と理由の全体像は [boot.md §2.4](boot.md#24-リンカスクリプト-kernelld) にある。ここでは規則を 1 つずつ読む。
+各セクションの順番と理由の全体像は [03-boot.md §2.4](03-boot.md#24-リンカスクリプト-kernelld) にある。ここでは規則を 1 つずつ読む。
 
 ![kernel.ld が並べるセクション](../images/jp/kernel-layout.svg)
 
@@ -134,7 +134,7 @@ SECTIONS
 ```
 
 - `ENTRY(start)` は ELF ヘッダの入口を start.s の `start` にする。使うのは GDB など ELF を読む道具だけで、実際には boot.s の `ljmp $0x0300, $0` が 0x3000 に入る
-- `. = 0x3000` は、CPU 1 が SIPI のベクタ 3 で実行を始める 3 × 0x1000 から決まる値である ([boot.md §3.2](boot.md#32-アドレスの選び方))。そこに `.start` を置くので、`kernel` の先頭バイトが `start` の最初の命令になる
+- `. = 0x3000` は、CPU 1 が SIPI のベクタ 3 で実行を始める 3 × 0x1000 から決まる値である ([03-boot.md §3.2](03-boot.md#32-アドレスの選び方))。そこに `.start` を置くので、`kernel` の先頭バイトが `start` の最初の命令になる
 - `.text` / `.rodata` / `.data` はカーネル側のコード・定数・初期値付き変数である。ld は 1 つの入力セクションが複数の規則に当てはまると先に書いた規則を使うので、
   `EXCLUDE_FILE(...)` でユーザー側 (`libkernel.a` の `user.o` と `libc.a` の全メンバー) を除かないと、ユーザーのコードがここに入ってしまう
 - カーネル側に初期値付きのグローバル変数はないので、いまのビルドでは `.data` は空で、ELF からも消える
@@ -161,7 +161,7 @@ SECTIONS
 
 Ring 3 のタスクが触ってよいものを、4 KB 境界で始まり 4 KB 境界で終わる 1 つの区間にまとめる。
 
-- 4 KB に揃えるのは、ページングの保護がページ単位だからである。`paging_init()` (page.c) は `__user_start` 以上 `__user_end` 未満のページだけを Ring 3 に開ける ([code-init.md](code-init.md))。揃えないと、同じページに入ったカーネルの変数まで Ring 3 から触れてしまう
+- 4 KB に揃えるのは、ページングの保護がページ単位だからである。`paging_init()` (page.c) は `__user_start` 以上 `__user_end` 未満のページだけを Ring 3 に開ける ([06-code-init.md](06-code-init.md))。揃えないと、同じページに入ったカーネルの変数まで Ring 3 から触れてしまう
 - `*libkernel.a:user.o(...)` は「`libkernel.a` の中の `user.o` の、そのセクション」という書き方である
 - `*(.bss.user_stack)` は proc.c の `user_stack[]` を拾う。proc.c が `__attribute__((section(".bss.user_stack")))` でこの名前を付けている。名前が `.bss.` で始まるので GCC は中身なしのセクションにする
 - `__bss_start` を `.user_bss` の先頭に置くので、start.s の 1 回のクリア (§5.5) でユーザー側とカーネル側の .bss が両方消える
@@ -242,13 +242,13 @@ fi
 | オプション / 引数 | 意味と値の理由 |
 |---|---|
 | (なし) / `-g` / `-n` | `-display curses` (端末に VGA テキスト画面) / `-display gtk,grab-on-hover=off` (GTK ウィンドウ、Ctrl+Alt+G でグラブ解除) / `-nographic` (VGA を出さない。このカーネルはシリアルに何も出さないので何も見えない) |
-| `-d` → `-d int,cpu_reset -D qemu.log` | 割り込み・例外と CPU リセットのログ ([debug.md §5](debug.md#5-割り込みのログ)) |
-| `-G` → `-s -S` | ポート 1234 で GDB を待ち、CPU は止めたまま ([debug.md §1](debug.md#1-起動と接続)) |
+| `-d` → `-d int,cpu_reset -D qemu.log` | 割り込み・例外と CPU リセットのログ ([14-debug.md §5](14-debug.md#5-割り込みのログ)) |
+| `-G` → `-s -S` | ポート 1234 で GDB を待ち、CPU は止めたまま ([14-debug.md §1](14-debug.md#1-起動と接続)) |
 | `-drive ...,if=floppy` / `-boot a` | `floppy.img` をドライブ A: にして、そこから起動する |
 | `-m 16` | 16 MB。カーネルが使うのは CPU 0 の起動時スタック 0x7A0000 より下なので、それより大きければよい決め打ちの値 |
 | `-cpu pentium3` | GCC は `cmov` など Pentium Pro 以降の命令を出すので、`-cpu 486` では動かない |
-| `-accel tcg,thread=multi` | 2 つの仮想 CPU をホストの別スレッドで並列に動かす。カーネルロックが守る競合が実際に起きうる |
-| `-smp 2` | CPU 2 つ (BSP と AP 1 つずつ) |
+| `-accel tcg,thread=multi` | 2 つの仮想 CPU をホストの別スレッドで並列に動かす。2 つの CPU が同時にカーネルのデータに触れる競合が実際に起きうる (カーネルはそれを 1 つのロックで防ぐ。[11-smp.md §5](11-smp.md#5-カーネルロック)) |
+| `-smp 2` | CPU 2 つ (最初から動く BSP = CPU 0 と、CPU 0 に起こされる AP = CPU 1。[11-smp.md §1](11-smp.md#1-bsp-と-ap)) |
 | `-no-reboot` | CPU リセットで QEMU を終了する。Ctrl+C でリセットを起こす keyboard.c はこれを前提にしている |
 | `-no-shutdown` | (curses 以外) ゲストが止まってもウィンドウを閉じない |
 
@@ -258,7 +258,7 @@ curses モードは端末の設定を書き換えるので、QEMU が終わっ�
 
 ## 4. ブートセクタ (boot.s)
 
-BIOS は起動ドライブのセクタ 0 を 0x7C00 に読み込み、16 ビットのリアルモードでそこへジャンプする ([boot.md §3.1](boot.md#31-bios-から渡される状態))。boot.s の仕事は、残りのセクタ (カーネル) を 0x3000 に読み込んでそこへジャンプすることだけである。
+BIOS は起動ドライブのセクタ 0 を 0x7C00 に読み込み、16 ビットのリアルモードでそこへジャンプする ([03-boot.md §3.1](03-boot.md#31-bios-から渡される状態))。boot.s の仕事は、残りのセクタ (カーネル) を 0x3000 に読み込んでそこへジャンプすることだけである。
 
 ### 4.1 定数
 
@@ -277,7 +277,7 @@ BIOS は起動ドライブのセクタ 0 を 0x7C00 に読み込み、16 ビッ�
 |---|---|---|
 | `BOOT_SEG` | 0x07C0 (0x7C00) | BIOS の決まり |
 | `RELOC_SEG` | 0x7000 (0x70000) | 読み込み範囲 0x3000〜0x12FFF より上、EBDA (約 0x9FC00) より下ならどこでもよい決め打ちの値 |
-| `LOAD_SEG` | 0x0300 (0x3000) | SIPI のベクタ 3 × 0x1000 から決まる ([boot.md §3.2](boot.md#32-アドレスの選び方)) |
+| `LOAD_SEG` | 0x0300 (0x3000) | SIPI のベクタ 3 × 0x1000 から決まる ([03-boot.md §3.2](03-boot.md#32-アドレスの選び方)) |
 | `SECTORS` | 128 (= 64 KB) | カーネルの上限として選んだ値。`KERNEL_MAX` (i386/Makefile) と揃える |
 | `SPT` / `HEADS` | 18 / 2 | 1.44 MB フロッピーの 1 トラックのセクタ数とヘッド数 |
 
@@ -304,7 +304,7 @@ relocated:
 		movw	$0x1000, %sp
 ```
 
-読み込み先 0x3000〜0x12FFF は 0x7C00 を含むので、そのまま読むと実行中の boot.s を上書きする ([boot.md §3.3](boot.md#33-自分自身を移動する理由))。そこで先に自分を移す。
+読み込み先 0x3000〜0x12FFF は 0x7C00 を含むので、そのまま読むと実行中の boot.s を上書きする ([03-boot.md §3.3](03-boot.md#33-自分自身を移動する理由))。そこで先に自分を移す。
 
 - `rep movsb` は DS:SI → ES:DI へ CX バイトをコピーする。DS:SI = 0x07C0:0000、ES:DI = 0x7000:0000、CX = 512。`cld` で SI / DI を増やす向きにする
 - BIOS から来るときの CS:IP は 0x0000:7C00 のことも 0x07C0:0000 のこともあるが、ここまでの命令はラベルを使わないのでどちらでも動く。DS も BIOS の値に頼らず自分で入れる
@@ -366,7 +366,7 @@ next_sector:
  BX = 0 (ES の中のオフセット。固定)
 ```
 
-- SI を CHS に直す (式は [boot.md §3.4](boot.md#34-セクタの読み込み))。`divb %bl` は AX ÷ BL の商を AL、余りを AH に入れる。SI ≤ 128 なので商は 8 ビットに収まる。
+- SI を CHS に直す (式は [03-boot.md §3.4](03-boot.md#34-セクタの読み込み))。`divb %bl` は AX ÷ BL の商を AL、余りを AH に入れる。SI ≤ 128 なので商は 8 ビットに収まる。
   1 回目 (÷ 36) の商がシリンダ → CH、2 回目 (余り ÷ 18) の商がヘッド → DH、その余り + 1 がセクタ → CL (CHS のセクタは 1 から数える)
 - `int $0x13` の AH = 02h は「AL 個のセクタを、ドライブ DL の CH / DH / CL から ES:BX へ読む」である。DL = 0 はフロッピー A:
 - 読み込み先は BX ではなく ES を 0x20 (= 512 / 16) ずつ進める。BX を進めると 64 KB で 0 に戻ってしまう
@@ -383,7 +383,7 @@ banner:
 		.word	0xaa55
 ```
 
-- `ljmp $LOAD_SEG, $0` で CS:IP = 0x0300:0000 (0x3000) に移る。CPU 1 が SIPI で起動されたときと同じ値なので、2 つの CPU は同じ状態で start.s に入る ([boot.md §3.5](boot.md#35-starts-へのジャンプ))
+- `ljmp $LOAD_SEG, $0` で CS:IP = 0x0300:0000 (0x3000) に移る。CPU 1 が SIPI で起動されたときと同じ値なので、2 つの CPU は同じ状態で start.s に入る ([03-boot.md §3.5](03-boot.md#35-starts-へのジャンプ))
 - `banner` は CR、LF、終わりの 0 で終わる
 - `.org 510` はオフセット 510 まで 0 で埋める (コードが長すぎるとアセンブルが失敗する)。`.word 0xaa55` はリトルエンディアンで 0x55 0xAA と並び、BIOS はこの 2 バイトのないセクタを起動しない
 
@@ -417,12 +417,12 @@ start:
 		movw	$0x3000, %sp
 ```
 
-- `SEL_KCODE` / `SEL_KDATA` は GDT (§5.7) の 1 番目・2 番目のディスクリプタのセレクタ (番号 × 8) である。C 側の同じ値は `i386/x86.h` にある ([code-init.md](code-init.md))
+- `SEL_KCODE` / `SEL_KDATA` は GDT (§5.7) の 1 番目・2 番目のディスクリプタのセレクタ (番号 × 8) である。C 側の同じ値は `i386/x86.h` にある ([06-code-init.md](06-code-init.md))
 - `CPU0_STACK` / `CPU1_STACK` は、`main()` / `ap_main()` が最初のタスクに入るまで使うスタックの一番上である。カーネルイメージとも互いとも離れていて、16 MB に収まればよい決め打ちの値である
 - `.section .start, "ax"` は以下を割り当て (a)・実行可能 (x) な `.start` セクションに入れる。kernel.ld がこれを 0x3000 に置く (§2.1)。
   w (書き込み可) はないが、`cpu_num` と `gdt` は実行時に書き換わる。実行時の保護はページの PTE だけで決まり、カーネルのページはすべて書き込み可なので問題ない
-- `cli` で割り込みを止める。IDT がまだないからである。IF は、最初のタスクに入る `iret` が EFLAGS を読み込むまで 0 のままである ([interrupt.md §11.3](interrupt.md#113-割り込みは入れ子にならない))
-- DS = 0 にすると、0x3000 以降のリニアアドレスが付いたラベルが `0 × 16 + ラベル` でそのまま正しいアドレスになる ([boot.md §4.1](boot.md#41-16-ビット部分のアドレス))。CS は 0x0300 のままだが、16 ビット部分のジャンプは相対ジャンプと飛び先を明示した far jump だけなので問題ない
+- `cli` で割り込みを止める。IDT がまだないからである。IF は、最初のタスクに入る `iret` が EFLAGS を読み込むまで 0 のままである ([05-interrupt.md §11.3](05-interrupt.md#113-割り込みは入れ子にならない))
+- DS = 0 にすると、0x3000 以降のリニアアドレスが付いたラベルが `0 × 16 + ラベル` でそのまま正しいアドレスになる ([03-boot.md §4.1](03-boot.md#41-16-ビット部分のアドレス))。CS は 0x0300 のままだが、16 ビット部分のジャンプは相対ジャンプと飛び先を明示した far jump だけなので問題ない
 - SS:SP = 0000:3000 (0x3000 の直下から下へ伸びる)。16 ビット部分には push も call もないので実際には使われず、既知の値にしておくだけである
 
 ### 5.2 A20、GDT、プロテクトモード
@@ -438,10 +438,10 @@ start:
 		ljmpl	$SEL_KCODE, $start32
 ```
 
-- ポート 0x92 を読んでビット 1 (A20 有効) を立てて書き戻す ([boot.md §4.2](boot.md#42-a20-の有効化))。ビット 0 はリセットなので、読んでから OR して他のビットを変えない。マシン全体の設定なので、CPU 1 がもう一度行っても何も変わらない
+- ポート 0x92 を読んでビット 1 (A20 有効) を立てて書き戻す ([03-boot.md §4.2](03-boot.md#42-a20-の有効化))。ビット 0 はリセットなので、読んでから OR して他のビットを変えない。マシン全体の設定なので、CPU 1 がもう一度行っても何も変わらない
 - `lgdt gdt_desc` は 6 バイトの記述 (§5.7) を GDTR に読み込む。GDTR は CPU ごとのレジスタなので CPU 1 も自分で行う。
   16 ビットコードの `lgdt` はベースの下位 24 ビットだけを使い、`gdt_desc` へは 16 ビットのオフセットで届く必要があるが、どちらも 0x3000 台なので問題ない
-- CR0 のビット 0 (PE) を立てるとプロテクトモードになる。その時点の CS にはまだリアルモードの値が入っているので、`ljmpl` (32 ビットのオフセットを持つ far jump) で CS = 0x08、EIP = `start32` を入れる。ここから 32 ビットのコードになる ([boot.md §4.4](boot.md#44-モード切り替え))
+- CR0 のビット 0 (PE) を立てるとプロテクトモードになる。その時点の CS にはまだリアルモードの値が入っているので、`ljmpl` (32 ビットのオフセットを持つ far jump) で CS = 0x08、EIP = `start32` を入れる。ここから 32 ビットのコードになる ([03-boot.md §4.4](03-boot.md#44-モード切り替え))
 
 ### 5.3 start32: データセグメント
 
@@ -468,7 +468,7 @@ ESP の上位 16 ビットはまだ決まっていないが、次にスタック
 
 ![cpu_num による CPU 0 と CPU 1 の分岐](../images/jp/cpu-branch.svg)
 
-`cpu_num` (§5.6) が 0 なら CPU 0、0 でなければ CPU 1 である。CPU 0 の `smp_start_ap()` (smp.c) が、CPU 1 を起こす直前に 1 を書く ([code-smp.md](code-smp.md))。
+`cpu_num` (§5.6) が 0 なら CPU 0、0 でなければ CPU 1 である。CPU 0 の `smp_start_ap()` (smp.c) が、CPU 1 を起こす直前に 1 を書く ([12-code-smp.md](12-code-smp.md))。
 
 ### 5.5 CPU 0: .bss のクリアと main()
 
@@ -486,7 +486,7 @@ ESP の上位 16 ビットはまだ決まっていないが、次にスタック
 
 - `rep stosb` は AL を ES:EDI に ECX 回書く。EDI = `__bss_start`、ECX = `__bss_end - __bss_start` (どちらも kernel.ld、§2.2・§2.3)、AL = 0 である
 - C のグローバル変数 (`tsk[]`、ページテーブル、`idt[]` など) は「0 で始まる」前提で書いてある。.bss は `kernel` に含まれない (§2.3) ので、ここで消さないと RAM の元の値が残る
-- ESP = 0x7A0000 にして `main()` (main.c、[code-init.md](code-init.md)) を呼ぶ。`main()` は戻らないが、戻った場合に備えて `jmp halt` を置く
+- ESP = 0x7A0000 にして `main()` (main.c、[06-code-init.md](06-code-init.md)) を呼ぶ。`main()` は戻らないが、戻った場合に備えて `jmp halt` を置く
 
 ### 5.6 CPU 1、halt、cpu_num
 
@@ -506,7 +506,7 @@ cpu_num:	.long	0
 - CPU 1 は .bss をクリアしない。CPU 0 が初期化して使っている最中の変数 (`tsk[]` など) を消してしまうからである。ESP = 0x770000 にして `ap_main()` を呼ぶ。戻った場合は次の `halt` に落ちる
 - `hlt` は割り込みが来ると次の命令に進むので、`jmp halt` でまた止める
 - `cpu_num` は初期値 0 の 4 バイト変数で、`.start` の中、つまり `kernel` の中身にある。CPU 0 が最初に読むときは、フロッピーから読んだ 0 が必ず入っている。
-  C の普通のグローバル変数にすると .bss に入り、§5.4 の時点ではまだクリアされていないので値が決まらない ([boot.md §4.5](boot.md#45-bss-のクリアと-cpu-の判定))。smp.c は `extern volatile int cpu_num;` として書く
+  C の普通のグローバル変数にすると .bss に入り、§5.4 の時点ではまだクリアされていないので値が決まらない ([03-boot.md §4.5](03-boot.md#45-bss-のクリアと-cpu-の判定))。smp.c は `extern volatile int cpu_num;` として書く
 
 ### 5.7 GDT と gdt_desc
 
@@ -543,19 +543,22 @@ gdt_desc:
 | 0x10 | 0x92 | カーネルデータ・スタック (存在、DPL 0、データ、書き込み可) |
 | 0x18 | 0xFA | ユーザーコード (DPL 3)。RPL 3 を付けた 0x1B で使う |
 | 0x20 | 0xF2 | ユーザーデータ・スタック (DPL 3)。0x23 で使う |
-| 0x28、0x30 | — | CPU 0 と CPU 1 の TSS。ここでは 0 |
+| 0x28、0x30 | — | CPU 0 と CPU 1 の TSS (割り込みで Ring 3 から Ring 0 に入るときに CPU が使うスタックの場所を書いておく構造体。[05-interrupt.md §8](05-interrupt.md#8-tss))。ここでは 0 |
 
-- 4 つのセグメントはどれもベース 0、リミット 0xFFFFF (`0xffff` と `0xcf` の下位 4 ビット)。`0xcf` の上位 4 ビット 0xC は G (4 KB 単位) と D/B (32 ビット) で、リミットは 4 GB になる (フラットモデル、[boot.md §4.3](boot.md#43-gdt))
+- 4 つのセグメントはどれもベース 0、リミット 0xFFFFF (`0xffff` と `0xcf` の下位 4 ビット)。`0xcf` の上位 4 ビット 0xC は G (4 KB 単位) と D/B (32 ビット) で、リミットは 4 GB になる (フラットモデル、[03-boot.md §4.3](03-boot.md#43-gdt))
 - TSS の 2 枠を空けておくのは、ディスクリプタがベースアドレスを 3 つに分けて持ち、リンク時に決まる `tss[]` のアドレスをアセンブラが分解して書けないからである。
-  C の `tss_init()` (interrupt.c) が実行時に書く ([code-init.md](code-init.md))。`gdt` を `.globl` にしているのはそのためである
+  C の `tss_init()` (interrupt.c) が実行時に書く ([06-code-init.md](06-code-init.md))。`gdt` を `.globl` にしているのはそのためである
 - `gdt_desc` は `lgdt` に渡す 6 バイトで、リミット = 大きさ − 1 = 7 × 8 − 1 = 55、ベース = `gdt` のリニアアドレスである
 
 ---
 
 ## 関連ドキュメント
 
-- [boot.md](boot.md) — ブートとビルドの仕組み、メモリマップ、ページング
-- [smp.md](smp.md) — CPU 1 が SIPI で start.s に入るまで
-- [debug.md](debug.md) — `_kernel` を GDB で読む
-- [code.md](code.md) — コードを読む: 読む順番と地図
-- 次の章: [code-init.md](code-init.md) — コードを読む 2: main() と初期化
+- [03-boot.md](03-boot.md) — ブートとビルドの仕組み、メモリマップ、ページング
+- [11-smp.md](11-smp.md) — CPU 1 が SIPI で start.s に入るまで
+- [14-debug.md](14-debug.md) — `_kernel` を GDB で読む
+- [00-guide.md](00-guide.md) — 読み方ガイド: 読む順番とファイルの地図
+
+---
+
+[← 3. ブートとビルド](03-boot.md) ・ [目次](00-guide.md) ・ [5. 割り込みと例外 →](05-interrupt.md)

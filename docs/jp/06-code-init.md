@@ -1,7 +1,8 @@
-# コードを読む 2: main() と初期化
+# 6. コードを読む: main() と初期化
 
 start.s から呼ばれた `main()` (CPU 0) と `ap_main()` (CPU 1) が、画面・ページング・IDT・TSS・PIC・PIT を用意し、最初のタスクを作るまでを、呼ばれる順に読む。
-[code-boot.md](code-boot.md) の続きで、この章の終わりで両方の CPU が最初のタスクに入る。
+[04-code-boot.md](04-code-boot.md) の start.s の `call main` / `call ap_main` の続きで、[05-interrupt.md](05-interrupt.md) で説明した IDT・TSS・PIC・PIT を実際に設定するコードである。
+この章の終わりで両方の CPU が最初のタスクに入る。
 
 | ファイル | 行数 | 役割 |
 |---|---:|---|
@@ -11,8 +12,8 @@ start.s から呼ばれた `main()` (CPU 0) と `ap_main()` (CPU 1) が、画面
 | `i386/page.c` / `page.h` | 106 / 10 | ページテーブルの作成とページングの有効化 |
 | `i386/interrupt.c` (前半) | 1〜237 行 | IDT・TSS・PIC・PIT の初期化 |
 
-`interrupt.c` の後半 (`c_intr_irq0`、`c_intr_irq1`、`c_intr_syscall`、例外の `c_intr_fault` / `c_intr_unexpected`) は割り込みが来てから動く部分なので、[code-entry.md](code-entry.md) で読む。
-`smp.c` の関数 (`lapic_init` など) は 1〜2 文の説明にとどめ、詳しくは [code-smp.md](code-smp.md) で読む。
+`interrupt.c` の後半 (`c_intr_irq0`、`c_intr_irq1`、`c_intr_syscall`、例外の `c_intr_fault` / `c_intr_unexpected`) は割り込みが来てから動く部分なので、[07-code-entry.md](07-code-entry.md) で読む。
+`smp.c` の関数 (`lapic_init` など) は 1〜2 文の説明にとどめ、詳しくは [12-code-smp.md](12-code-smp.md) で読む。
 
 ---
 
@@ -49,7 +50,7 @@ main(void)
 }
 ```
 
-start.s の `call main` から入ったときの CPU 0 の状態は次のとおりである ([code-boot.md](code-boot.md))。
+start.s の `call main` から入ったときの CPU 0 の状態は次のとおりである ([04-code-boot.md](04-code-boot.md))。
 
 ```
  CS = 0x08、DS = ES = FS = GS = SS = 0x10   (32 ビット、フラットなセグメント)
@@ -91,8 +92,8 @@ void second_task(VP_INT exinf);
 void idle_task(VP_INT exinf);
 ```
 
-`first_task`、`second_task`、`idle_task` はデモのタスクで、`kernel/user.c` にある ([code-demo.md](code-demo.md))。
-user.c のヘッダはないので、main.c が自分で宣言する。この参照があるので、ld は `libkernel.a` から `user.o` を取り込む ([code-boot.md](code-boot.md))。
+`first_task`、`second_task`、`idle_task` はデモのタスクで、`kernel/user.c` にある ([13-code-demo.md](13-code-demo.md))。
+user.c のヘッダはないので、main.c が自分で宣言する。この参照があるので、ld は `libkernel.a` から `user.o` を取り込む ([04-code-boot.md](04-code-boot.md))。
 
 ---
 
@@ -108,13 +109,13 @@ user.c のヘッダはないので、main.c が自分で宣言する。この参
 #define SEL_TSS0	0x28
 ```
 
-start.s の GDT ([boot.md §4.3](boot.md#43-gdt)) の番号 × 8 に、要求特権レベル (RPL) を足した値である。ユーザー用の 2 つは RPL 3 なので 0x18 | 3 = 0x1B、0x20 | 3 = 0x23 になる。
+start.s の GDT ([03-boot.md §4.3](03-boot.md#43-gdt)) の番号 × 8 に、要求特権レベル (RPL) を足した値である。ユーザー用の 2 つは RPL 3 なので 0x18 | 3 = 0x1B、0x20 | 3 = 0x23 になる。
 
 | マクロ | 使う場所 |
 |---|---|
 | `SEL_KCODE` | IDT のゲートのセレクタ (`set_gate`、§5.2) |
 | `SEL_KDATA` | TSS の `ss0` (`tss_init`、§6.2) |
-| `SEL_UCODE` / `SEL_UDATA` | タスクの最初のフレームの CS / DS / ES / SS (`proc_setup`、[code-entry.md](code-entry.md)) |
+| `SEL_UCODE` / `SEL_UDATA` | タスクの最初のフレームの CS / DS / ES / SS (`proc_setup`、[07-code-entry.md](07-code-entry.md)) |
 | `SEL_TSS0` | CPU 0 の TSS。CPU 1 は `SEL_TSS0 + 8` = 0x30 (§6.2) |
 
 start.s にも `SEL_KCODE` / `SEL_KDATA` の `.equ` があり、GDT と合わせて 3 か所の値を手で揃えている。
@@ -149,7 +150,7 @@ x86 にはメモリとは別に 64 K の I/O ポート空間があり、PIC・PI
 
 ## 3. 画面 (video.c)
 
-VGA テキスト画面の形 (80 × 25 個の 16 ビットのセル、0xB8000) は [demo.md §4.1](demo.md#41-vga-テキスト画面) にある。
+VGA テキスト画面の形 (80 × 25 個の 16 ビットのセル、0xB8000) は [02-demo.md §4.1](02-demo.md#41-vga-テキスト画面) にある。
 
 ![VGA テキスト画面のセル](../images/jp/vga-cell.svg)
 
@@ -191,7 +192,7 @@ video_init(void)
 ```
 
 2000 個のセルすべてに「属性 0x02 の空白」を書いて画面を消し、`printk` の位置を左上に戻す。BIOS のメッセージと boot.s のバナーはここで消える。
-呼び出し元は `main()` の先頭の 1 か所だけである。起動時のバナーは出さない。画面の固定の部分を描くのは Task 1 (`draw_screen`、[code-demo.md](code-demo.md)) である。
+呼び出し元は `main()` の先頭の 1 か所だけである。起動時のバナーは出さない。画面の固定の部分を描くのは Task 1 (`draw_screen`、[13-code-demo.md](13-code-demo.md)) である。
 
 - 最後の 2 行は画面のカーソル (点滅する下線) を消す。カーソルは VGA カードの CRT コントローラが描き、I/O ポート 0x3D4 にレジスタ番号を書いてから 0x3D5 に値を書く、という 2 段の手順で設定する。ポート番号とレジスタ番号は VGA ハードウェアの決まりである
 - レジスタ 0x0A (Cursor Start) のビット 5 が 1 だとカーソルを描かない。0x20 はそのビットだけを立てた値である (下位 5 ビットの開始走査線は、描かないので 0 でよい)
@@ -281,13 +282,13 @@ printk(const char *fmt, ...)
 
 - `%x` を見つけたら次の引数を `put_hex` で出し、`fmt++` で `x` を読み飛ばす (ループの `fmt++` と合わせて 2 文字進む)。それ以外の文字は、`%` も含めてそのまま出す
 - `fmt[0]` が `%` のときだけ `fmt[1]` を読むので、文字列が `%` で終わっても、読むのは終わりの `'\0'` までである
-- 可変長引数は `<stdarg.h>` の `va_start` / `va_arg` / `va_end` で読む。`-ffreestanding` でもコンパイラ付属のこのヘッダは使える ([code-boot.md](code-boot.md))
-- 呼び出し元は、例外で止まるときのメッセージ (`c_intr_fault` / `c_intr_unexpected`、[code-entry.md](code-entry.md)) だけである。出したいのはアドレスとエラーコードなので `%x` で足りる
+- 可変長引数は `<stdarg.h>` の `va_start` / `va_arg` / `va_end` で読む。`-ffreestanding` でもコンパイラ付属のこのヘッダは使える ([04-code-boot.md](04-code-boot.md))
+- 呼び出し元は、例外で止まるときのメッセージ (`c_intr_fault` / `c_intr_unexpected`、[07-code-entry.md](07-code-entry.md)) だけである。出したいのはアドレスとエラーコードなので `%x` で足りる
 
 ### 3.5 位置を指定して書く関数
 
 残りの 2 つは、位置を決めて画面に書く関数である。`printk` の位置 (`cur_row` / `cur_col`) は動かさない。
-主な呼び出し元はタスクが画面に書くための拡張サービス `print_at` / `print_dec_at` (kernel/syscall.c、[demo.md](demo.md)、[code-ipc.md](code-ipc.md)) で、ほかに `c_intr_irq0` (ティックの表示) と keyboard.c (Ctrl+C の "System halted.") が呼ぶ。
+主な呼び出し元はタスクが画面に書くための拡張サービス `print_at` / `print_dec_at` (kernel/syscall.c、[02-demo.md](02-demo.md)、[10-code-ipc.md](10-code-ipc.md)) で、ほかに `c_intr_irq0` (ティックの表示) と keyboard.c (Ctrl+C の "System halted.") が呼ぶ。
 
 ```c
 void
@@ -333,7 +334,7 @@ video_write_dec_at(int row, int col, unsigned long n, int width,
 
 ## 4. ページング (page.c)
 
-何を守るためのページングか、2 段の表の形は [boot.md §6](boot.md#6-ページング) にある。ここではコードを読む。page.h は `paging_init` と `paging_enable` の宣言だけである。
+何を守るためのページングか、2 段の表の形は [03-boot.md §6](03-boot.md#6-ページング) にある。ここではコードを読む。page.h は `paging_init` と `paging_enable` の宣言だけである。
 
 ![2 段のページング](../images/jp/paging.svg)
 
@@ -365,7 +366,7 @@ extern char	__user_start[], __user_end[];
 
 - 3 つの表はすべて .bss にあり、start.s のクリアで全エントリが 0 = 「存在しない」から始まる。`paging_init` は割り当てるエントリだけを書けばよい
 - `aligned(PAGE_SIZE)` は 4 KB 境界に置く指定である。PDE と CR3 は表のアドレスのビット 31〜12 しか持たないので、表は 4 KB 境界に置く必要がある
-- `__user_start` / `__user_end` は kernel.ld が定義するシンボルで、`char` の配列として宣言してアドレスとして使う ([code-boot.md](code-boot.md))
+- `__user_start` / `__user_end` は kernel.ld が定義するシンボルで、`char` の配列として宣言してアドレスとして使う ([04-code-boot.md](04-code-boot.md))
 
 ### 4.2 paging_init
 
@@ -429,13 +430,13 @@ paging_enable(void)
 
 - CR3 に `page_dir` のアドレスを入れる。CR3 には物理アドレスを入れる決まりだが、ページングを有効にする前なのでリンクされたアドレスがそのまま物理アドレスである
 - CR0 のビット 31 (PG) を立てるとページングが有効になる。恒等マッピングなので、次の命令は同じアドレスから問題なく読める。ESP (0x7A0000 付近) や VGA (0xB8000) もマッピングの範囲内である
-- 同時に CD (ビット 30) と NW (ビット 29) を 0 にする。INIT を受けた AP は両方が 1 (キャッシュ無効) で動き出すからである (CPU 0 は BIOS が済ませている)。QEMU では違いが見えないが、実機では CPU 1 がとても遅くなる ([boot.md §6.3](boot.md#63-有効にする))
+- 同時に CD (ビット 30) と NW (ビット 29) を 0 にする。INIT を受けた AP は両方が 1 (キャッシュ無効) で動き出すからである (CPU 0 は BIOS が済ませている)。QEMU では違いが見えないが、実機では CPU 1 がとても遅くなる ([03-boot.md §6.3](03-boot.md#63-有効にする))
 
 ---
 
 ## 5. IDT (interrupt.c)
 
-IDT の役割とゲートの形は [interrupt.md §3](interrupt.md#3-idt) にある。
+IDT の役割とゲートの形は [05-interrupt.md §3](05-interrupt.md#3-idt) にある。
 
 ![IDT のゲート](../images/jp/idt-gate.svg)
 
@@ -464,9 +465,9 @@ struct gate {
 static struct gate idt[256];
 ```
 
-- `intr_*` は intr.s にある受け口 (割り込みが来たとき CPU が最初にジャンプする場所) で、ここではアドレスを取るために宣言する ([code-entry.md](code-entry.md))。その前にある `syscall_dispatch` の宣言も、後半の `c_intr_syscall` が使うものである
+- `intr_*` は intr.s にある受け口 (割り込みが来たとき CPU が最初にジャンプする場所) で、ここではアドレスを取るために宣言する ([07-code-entry.md](07-code-entry.md))。その前にある `syscall_dispatch` の宣言も、後半の `c_intr_syscall` が使うものである
 - `struct gate` は CPU が読む 8 バイトのゲートの形そのままで、ハンドラのアドレスをセレクタと型の前後に 16 ビットずつ分けて持つ
-- `GATE_KERNEL` = 0x8E は 存在 (0x80) | DPL 0 | 32 ビット割り込みゲート (0x0E)。割り込みゲートは入口で EFLAGS.IF を 0 にするので、カーネルの中に別の IRQ が割り込まない ([interrupt.md §11.3](interrupt.md#113-割り込みは入れ子にならない))
+- `GATE_KERNEL` = 0x8E は 存在 (0x80) | DPL 0 | 32 ビット割り込みゲート (0x0E)。割り込みゲートは入口で EFLAGS.IF を 0 にするので、カーネルの中に別の IRQ が割り込まない ([05-interrupt.md §11.3](05-interrupt.md#113-割り込みは入れ子にならない))
 - `GATE_USER` = 0xEE は同じものの DPL 3 版である。ゲートの DPL は `int` 命令でそのベクタを呼べる最も低い特権レベルなので、Ring 3 から `int $0x99` を呼べるのはこのゲートだけになる
 - `idt[256]` は CPU が扱えるすべてのベクタの分 (8 バイト × 256 = 2 KB) で、.bss にある
 
@@ -511,12 +512,12 @@ CPU 0 が 1 回だけ呼ぶ。2 つの CPU は同じ `idt[]` を使う。
 
 | ベクタ | 受け口 | 値の出どころ |
 |---|---|---|
-| 13、14 | `intr_gp`、`intr_pf` | #GP、#PF。CPU が決めている番号 ([interrupt.md §7](interrupt.md#7-例外)) |
+| 13、14 | `intr_gp`、`intr_pf` | #GP、#PF。CPU が決めている番号 ([05-interrupt.md §7](05-interrupt.md#7-例外)) |
 | 0x80、0x81 | `intr_irq0`、`intr_irq1` | `VECT_IRQ0` (interrupt.h)。PIC の ICW2 でこの値にする (§7.1) |
 | 0x9A | `intr_apic_timer` | `VECT_APIC_TIMER` (smp.h)。APIC タイマーの LVT に書く値 |
 | 0x99 | `intr_syscall` | `VECT_SYSCALL` (interrupt.h)。DPL 3 のゲート |
 
-0x80 / 0x90 / 0x99 / 0x9A は、32 以上 (0〜31 は CPU の例外) の空いた番号なら何でもよく、v0.0.1 から引き継いだ決め打ちの値である ([interrupt.md §2](interrupt.md#2-ベクタ))。
+0x80 / 0x90 / 0x99 / 0x9A は、32 以上 (0〜31 は CPU の例外) の空いた番号なら何でもよく、v0.0.1 から引き継いだ決め打ちの値である ([05-interrupt.md §2](05-interrupt.md#2-ベクタ))。
 
 ### 5.4 idt_load
 
@@ -542,7 +543,7 @@ IDTR は CPU ごとのレジスタなので、表を共有していても、CPU 
 
 ## 6. TSS (interrupt.c)
 
-TSS が何のためにあるか、GDT への登録のしかたは [interrupt.md §8](interrupt.md#8-tss) にある。
+TSS が何のためにあるか、GDT への登録のしかたは [05-interrupt.md §8](05-interrupt.md#8-tss) にある。
 
 ![TSS からカーネルスタックを得る流れ](../images/jp/tss.svg)
 
@@ -603,7 +604,7 @@ tss_init(int cpu)
 - `iomap_base` = 104 (TSS の大きさ): TSS の末尾以降を指すと「I/O 許可マップなし」となり、Ring 3 の `in` / `out` は必ず #GP になる
 - `d[0]`〜`d[7]` が 8 バイトのディスクリプタである。並びは start.s の GDT と同じ (limit、base を 3 つに分割、access、flags | limit 上位)。
   access 0x89 は 存在 | DPL 0 | タイプ 9 (使用中でない 32 ビット TSS)、flags 0 はリミットをバイト単位で数える指定である。
-  start.s がこの枠を 0 で空けておき、ここで書く理由は [interrupt.md §8.1](interrupt.md#81-gdt-への登録) にある
+  start.s がこの枠を 0 で空けておき、ここで書く理由は [05-interrupt.md §8.1](05-interrupt.md#81-gdt-への登録) にある
 - `ltr` でこのセレクタを Task Register に読み込む。以後、この CPU が Ring 3 で割り込まれると、CPU はこの TSS の `ss0` / `esp0` にスタックを切り替える。
   `ltr` はディスクリプタのタイプを「使用中」(0x89 → 0x8B) に書き換え、使用中の TSS への `ltr` は #GP になる。2 つの CPU が 1 つのディスクリプタを共有できないのは、この意味でもある
 - CPU 1 はロックを取らずにこれを実行するが、触るのは `tss[1]` と GDT の 0x30 の枠だけで、CPU 0 はどちらも使わないので競合しない
@@ -618,7 +619,7 @@ tss_set_esp0(int cpu, unsigned long esp0)
 }
 ```
 
-次に Ring 3 から Ring 0 へ移るときに CPU が使うカーネルスタックを設定する。`tss[]` は interrupt.c の中の `static` なので、proc.c の `run_first_task()` と `switch_task()` はこの関数を通して書く ([code-entry.md](code-entry.md))。
+次に Ring 3 から Ring 0 へ移るときに CPU が使うカーネルスタックを設定する。`tss[]` は interrupt.c の中の `static` なので、proc.c の `run_first_task()` と `switch_task()` はこの関数を通して書く ([07-code-entry.md](07-code-entry.md))。
 
 ---
 
@@ -653,8 +654,8 @@ pic_init(void)
 
 ![マスタとスレーブの PIC](../images/jp/pic.svg)
 
-- ポート 0x20 / 0x21 (マスタ) と 0xA0 / 0xA1 (スレーブ) は PC/AT の決まりである。`PIC_EOI` (0x20) は後半の `c_intr_irq0` / `c_intr_irq1` が送る EOI コマンドである ([interrupt.md §4.2](interrupt.md#42-eoi))
-- 各チップに ICW1 をコマンドポートへ、ICW2〜4 をデータポートへ、この順に送る。値の意味は [interrupt.md §4.1](interrupt.md#41-初期化) の表のとおりで、ICW2 の `VECT_IRQ0` (0x80) / `VECT_IRQ8` (0x90) が IRQ 0 / 8 のベクタになる
+- ポート 0x20 / 0x21 (マスタ) と 0xA0 / 0xA1 (スレーブ) は PC/AT の決まりである。`PIC_EOI` (0x20) は後半の `c_intr_irq0` / `c_intr_irq1` が送る EOI コマンドである ([05-interrupt.md §4.2](05-interrupt.md#42-eoi))
+- 各チップに ICW1 をコマンドポートへ、ICW2〜4 をデータポートへ、この順に送る。値の意味は [05-interrupt.md §4.1](05-interrupt.md#41-初期化) の表のとおりで、ICW2 の `VECT_IRQ0` (0x80) / `VECT_IRQ8` (0x90) が IRQ 0 / 8 のベクタになる
 - 初期化の後のデータポートへの書き込みはマスク (OCW1) の設定になる。0xFF で全 IRQ を止める。QEMU は初期化の後に全 IRQ を通してしまうので、このマスクが必要である
 
 ### 7.2 irq_unmask
@@ -668,7 +669,7 @@ irq_unmask(int irq)
 ```
 
 マスタのマスクを読み、ビット `irq` だけを 0 にして書き戻す。他の IRQ のマスクは変えない。スレーブ (IRQ 8〜15) は扱わない。このカーネルが使うのは IRQ 0 (PIT) と IRQ 1 (キーボード) だけで、`main()` がこの 2 つを開ける。
-マスクを外しても、IF = 0 の間は CPU が受け付けないので、IRQ は最初のタスクに入るまで PIC の中で待つ。PIC の出力は CPU 0 にしかつながっていない ([smp.md §2.2](smp.md#22-外部-irq-は-cpu-0-だけに届く))。
+マスクを外しても、IF = 0 の間は CPU が受け付けないので、IRQ は最初のタスクに入るまで PIC の中で待つ。PIC の出力は CPU 0 にしかつながっていない ([11-smp.md §2.2](11-smp.md#22-外部-irq-は-cpu-0-だけに届く))。
 
 ### 7.3 pit_init と timer_ticks
 
@@ -690,19 +691,19 @@ pit_init(void)
 ```
 
 - `PIT_INPUT_HZ` (1,193,182 Hz) は PIT に入るクロックで、ハードウェアの決まりである。`HZ` (= 60、interrupt.h) は 1 秒あたりのティック数として選んだ値で、
-  `reload` = 1193182 / 60 = 19886 が導出される値である (割り算の切り捨てで、実際の周期は約 60.001 Hz)。16 ビットのカウンタに収まる ([interrupt.md §5](interrupt.md#5-pit-i8254))
+  `reload` = 1193182 / 60 = 19886 が導出される値である (割り算の切り捨てで、実際の周期は約 60.001 Hz)。16 ビットのカウンタに収まる ([05-interrupt.md §5](05-interrupt.md#5-pit-i8254))
 - コマンド 0x36 = チャネル 0 (ビット 7〜6 = 00) | 下位・上位バイトの順に書く (ビット 5〜4 = 11) | モード 3 方形波 (ビット 3〜1 = 011) | 2 進 (ビット 0 = 0)。そのとおりに下位・上位の順で `reload` を書く
-- `timer_ticks` は起動からの IRQ 0 の回数で、後半の `c_intr_irq0` が増やし、画面の "Timer tick =" に出す。GDB からも `print timer_ticks` で見られる ([debug.md §3.1](debug.md#31-主な変数))。
+- `timer_ticks` は起動からの IRQ 0 の回数で、後半の `c_intr_irq0` が増やし、画面の "Timer tick =" に出す。GDB からも `print timer_ticks` で見られる ([14-debug.md §3.1](14-debug.md#31-主な変数))。
   `volatile` は、割り込みの中で書き換わる変数であることを示す
 
 ---
 
 ## 8. Local APIC と APIC タイマー (smp.c)
 
-`main()` の初期化の最後の 2 つは smp.c の関数である ([code-smp.md](code-smp.md))。
+`main()` の初期化の最後の 2 つは smp.c の関数である ([12-code-smp.md](12-code-smp.md))。
 
 - `lapic_init()` は、この CPU の Local APIC の SVR (0xFEE000F0) に「有効」のビットと spurious 割り込みのベクタ 0xFF を書く。Local APIC はこのビットを立てるまで無効で、APIC タイマーの割り込みも出さない
-- `apic_timer_init()` は、この CPU の APIC タイマーを約 8.4 ms 周期でベクタ 0x9A を出すように設定する ([smp.md §4](smp.md#4-apic-タイマー))。受けても EOI を送るだけだが、CPU が定期的にカーネルの出口を通るので、他の CPU からの切り替え要求に気づける
+- `apic_timer_init()` は、この CPU の APIC タイマーを約 8.4 ms 周期でベクタ 0x9A を出すように設定する ([11-smp.md §4](11-smp.md#4-apic-タイマー))。受けても EOI を送るだけだが、CPU が定期的にカーネルの出口を通るので、他の CPU からの切り替え要求に気づける
 
 Local APIC のレジスタは 0xFEE00000 にあり、ページングを有効にした後なので、`paging_init()` が作った `lapic_table` のマッピング (§4.2) を通して読み書きする。
 
@@ -712,7 +713,7 @@ Local APIC のレジスタは 0xFEE00000 にあり、ページングを有効に
 
 ### 9.1 kernel_lock
 
-`kernel_lock()` (smp.c) は、全カーネルデータを守る唯一のロック `kernel_lk` を取る ([smp.md §5](smp.md#5-カーネルロック)、[code-smp.md](code-smp.md))。
+`kernel_lock()` (smp.c) は、全カーネルデータを守る唯一のロック `kernel_lk` を取る ([11-smp.md §5](11-smp.md#5-カーネルロック)、[12-code-smp.md](12-code-smp.md))。
 このあと触る `tsk[]` などはカーネルデータで、まもなく CPU 1 も `ap_main()` で同じものを触るからである。この時点で CPU 1 はまだ止まっているので、すぐに取れる。
 このロックは `main()` の中では放さない。`run_first_task()` から入る `intr_resume` (intr.s) が、最初のタスクへの `iret` の直前に放す。
 
@@ -733,30 +734,30 @@ create_task(ID tskid, void (*task)(VP_INT), PRI pri, VP_INT exinf)
 }
 ```
 
-起動時のタスクを作って、すぐ実行可能にする。`T_CTSK` (include/itron.h) は `cre_tsk` に渡す「タスク生成情報」のパケットである ([code-kernel.md](code-kernel.md))。
+起動時のタスクを作って、すぐ実行可能にする。`T_CTSK` (include/itron.h) は `cre_tsk` に渡す「タスク生成情報」のパケットである ([09-code-kernel.md](09-code-kernel.md))。
 
 | フィールド | 値 | 意味 |
 |---|---|---|
-| `tskatr` | `TA_HLNG \| TA_ACT` | C で書いたタスクで、生成と同時に起動する。ただし `sys_cre_tsk()` は属性を見ずに常に `make_ready()` で実行可能 (`TTS_RDY`) にするので、`TA_ACT` は仕様上の意味を書いているだけである |
+| `tskatr` | `TA_HLNG \| TA_ACT` | C で書いたタスクで、生成と同時に起動する。ただし `sys_cre_tsk()` は属性を見ずに常に `make_ready()` (タスクを実行可能の状態 `TTS_RDY` にするカーネル内部の関数、[08-kernel.md §2](08-kernel.md#2-タスクの状態)) で実行可能にするので、`TA_ACT` は仕様上の意味を書いているだけである |
 | `exinf` | タスク ID と同じ値 | タスクの関数の引数になる。proc_setup がユーザースタックに積む |
 | `task` | `first_task` など | タスクの関数。最初のフレームの EIP になる |
 | `itskpri` | 15 (`TMAX_TPRI - 1`) / 16 (`TMAX_TPRI`) | デモのタスクはアイドルタスクの 1 つ上、アイドルタスクは最低優先度 |
 | `stksz` / `stk` | 0 / `NULL` | スタックを渡さない。`proc_setup()` (proc.c) が固定の `user_stack[tskid]` を使う |
 
-- `sys_cre_tsk()` (kernel/sys_tsk.c) はサービスコールのカーネル側の本体で、`tsk[tskid].cpu = cpu_id()` を記録するので、タスクは呼んだ CPU に固定される。CPU 0 がここで作るのが Task 1 とアイドル Task 5、CPU 1 が `ap_main()` で作るのが Task 2 とアイドル Task 6 である ([kernel.md §4.3](kernel.md#43-cpu-アフィニティとアイドルタスク))
+- `sys_cre_tsk()` (kernel/sys_tsk.c) はサービスコールのカーネル側の本体で、タスクの表 `tsk[]` に `tsk[tskid].cpu = cpu_id()` (`cpu_id()` は smp.c の、いま動いている CPU の番号 0 / 1 を返す関数) を記録するので、タスクは呼んだ CPU に固定される。CPU 0 がここで作るのが Task 1 とアイドル Task 5、CPU 1 が `ap_main()` で作るのが Task 2 とアイドル Task 6 である ([08-kernel.md §4.3](08-kernel.md#43-cpu-アフィニティとアイドルタスク))
 - タスク向けのスタブ `cre_tsk()` (lib.c、`int $0x99`) ではなく `sys_cre_tsk()` を直接呼ぶ。`main()` はもう Ring 0 のカーネルの中にいて、ロックも持っている。`int $0x99` を使うと、受け口 `intr_syscall` がもう一度 `kernel_lock()` を呼び、自分が持つロックを永遠に待ってしまう
 - Task 3 と Task 4 はここでは作らない。Task 1 と Task 2 が自分で作る (同じ CPU に載せるため)
 
 ### 9.3 smp_start_ap
 
-`smp_start_ap()` (smp.c) は `cpu_num` を 1 にしてから、Local APIC の ICR で「自分以外の全員」に INIT、STARTUP、STARTUP を送る。CPU 1 はベクタ 3 で 0x3000 の start.s から動き出し、`cpu_num` が 1 なので `ap_main()` に入る (§10、[smp.md §3.1](smp.md#31-手順)、[code-smp.md](code-smp.md))。
+`smp_start_ap()` (smp.c) は `cpu_num` を 1 にしてから、Local APIC の ICR で「自分以外の全員」に INIT、STARTUP、STARTUP を送る。CPU 1 はベクタ 3 で 0x3000 の start.s から動き出し、`cpu_num` が 1 なので `ap_main()` に入る (§10、[11-smp.md §3.1](11-smp.md#31-手順)、[12-code-smp.md](12-code-smp.md))。
 呼ぶ時点で、CPU 1 が使う共有の表 (ページテーブル、IDT、GDT) はすべてできている。
 
 ### 9.4 run_first_task
 
-`run_first_task()` (proc.c) は、この CPU で最初に動かすタスクを `schedule()` で選び (CPU 0 では優先度 15 の Task 1)、TSS の `esp0` をそのタスクのカーネルスタックの一番上にして、`start_task` (intr.s) から `intr_resume` に入る。
+`run_first_task()` (proc.c) は、この CPU で最初に動かすタスクをスケジューラ `schedule()` (その CPU の実行可能なタスクから優先度で 1 つ選ぶ関数、[09-code-kernel.md §3.10](09-code-kernel.md#310-schedule)) で選び (CPU 0 では優先度 15 の Task 1)、TSS の `esp0` をそのタスクのカーネルスタックの一番上にして、`start_task` (intr.s) から `intr_resume` に入る。
 `intr_resume` がカーネルロックを放し、RESTORE_ALL と `iret` で Ring 3 のタスクに入る。この `iret` が EFLAGS を IF = 1 で読み込むので、ここで初めて割り込みが許される。`main()` で `sti` を呼んではいけないのはこのためである。
-詳しくは [code-entry.md](code-entry.md)、[interrupt.md §10](interrupt.md#10-ring-3-への入り方)。`run_first_task()` は戻らないので、`return 0` には来ない。起動時スタック (0x7A0000) もこれ以後使わない。
+詳しくは [07-code-entry.md](07-code-entry.md)、[05-interrupt.md §10](05-interrupt.md#10-ring-3-への入り方)。`run_first_task()` は戻らないので、`return 0` には来ない。起動時スタック (0x7A0000) もこれ以後使わない。
 
 ---
 
@@ -786,7 +787,7 @@ CPU 1 が start.s の `ap_entry` から、ESP = 0x770000 で呼ぶ。CPU 0 の `
 |---|---|
 | `video_init()` | 画面は 1 つで、CPU 0 が済ませている |
 | `paging_init()`、`idt_init()` | 表は共有で、CPU 0 が作ってある。CPU 1 は `paging_enable()` / `idt_load()` で自分のレジスタ (CR3・CR0、IDTR) に読み込むだけ |
-| `pic_init()`、`pit_init()`、`irq_unmask()` | PIC は CPU 0 にしか IRQ を送らない ([smp.md §2.2](smp.md#22-外部-irq-は-cpu-0-だけに届く)) |
+| `pic_init()`、`pit_init()`、`irq_unmask()` | PIC は CPU 0 にしか IRQ を送らない ([11-smp.md §2.2](11-smp.md#22-外部-irq-は-cpu-0-だけに届く)) |
 | `smp_start_ap()` | 起こす CPU はもうない |
 
 - `paging_enable()` は CD / NW も 0 にする。INIT を受けた CPU 1 はキャッシュが無効の状態で来るからである (§4.3)
@@ -799,10 +800,12 @@ CPU 1 が start.s の `ap_entry` から、ESP = 0x770000 で呼ぶ。CPU 0 の `
 
 ## 関連ドキュメント
 
-- [boot.md](boot.md) — メモリマップとページング
-- [interrupt.md](interrupt.md) — IDT、PIC、PIT、TSS、Ring 3 への入り方
-- [smp.md](smp.md) — Local APIC、CPU 1 の起動、カーネルロック
-- [demo.md](demo.md) — VGA テキスト画面と拡張サービス
-- [code.md](code.md) — コードを読む: 読む順番と地図
-- 前の章: [code-boot.md](code-boot.md) — コードを読む 1: ビルドとブート
-- 次の章: [code-entry.md](code-entry.md) — コードを読む 3: 割り込みの入口とタスク切り替え
+- [03-boot.md](03-boot.md) — メモリマップとページング
+- [05-interrupt.md](05-interrupt.md) — IDT、PIC、PIT、TSS、Ring 3 への入り方
+- [11-smp.md](11-smp.md) — Local APIC、CPU 1 の起動、カーネルロック
+- [02-demo.md](02-demo.md) — VGA テキスト画面と拡張サービス
+- [00-guide.md](00-guide.md) — 読み方ガイド: 読む順番とファイルの地図
+
+---
+
+[← 5. 割り込みと例外](05-interrupt.md) ・ [目次](00-guide.md) ・ [7. コードを読む: 割り込みの入口とタスク切り替え →](07-code-entry.md)

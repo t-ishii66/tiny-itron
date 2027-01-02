@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="640" viewBox="0 0 780 640" xml:space="preserve" style="white-space: pre">
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#263238"/></marker>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#f8fafc"/><line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" stroke-width="3"/></pattern>
+</defs>
+<rect width="780" height="640" fill="#ffffff"/>
+<rect x="20.0" y="20.0" width="70.0" height="40.0" rx="6" fill="#ffedd5" stroke="#263238" stroke-width="1.2"/>
+<text x="55.0" y="44.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">キー</text>
+<polyline points="90.0,40.0 160.0,40.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="125.0" y="33.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">IRQ 1</text>
+<rect x="160.0" y="20.0" width="110.0" height="40.0" rx="6" fill="#e0f7fa" stroke="#0891b2" stroke-width="1.2"/>
+<text x="215.0" y="44.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">key_intr</text>
+<text x="215.0" y="80.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="middle" fill="#0891b2">CPU 0 の割り込みハンドラ</text>
+<polyline points="270.0,40.0 355.0,40.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="312.5" y="33.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="middle" fill="#546e7a">ipsnd_dtq</text>
+<rect x="355.0" y="20.0" width="90.0" height="40.0" rx="6" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<polyline points="433.0,20.0 433.0,60.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="421.0,20.0 421.0,60.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="409.0,20.0 409.0,60.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<text x="384.0" y="45.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">dtq 1</text>
+<polyline points="40.0,360.0 560.0,360.0" fill="none" stroke="#546e7a" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="40.0" y="352.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#be185d">CPU 1</text>
+<text x="40.0" y="376.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#0891b2">CPU 0</text>
+<polyline points="400.0,60.0 400.0,100.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="84.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">rcv_dtq</text>
+<rect x="335.0" y="100.0" width="130.0" height="40.0" rx="6" fill="#fce7f3" stroke="#be185d" stroke-width="1.2"/>
+<text x="400.0" y="124.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">Task 4</text>
+<text x="475.0" y="125.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#be185d">CPU 1</text>
+<text x="321.0" y="125.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" fill="#546e7a">キーを表示</text>
+<polyline points="400.0,140.0 400.0,180.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="164.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">psnd_dtq</text>
+<rect x="355.0" y="180.0" width="90.0" height="40.0" rx="6" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<polyline points="433.0,180.0 433.0,220.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="421.0,180.0 421.0,220.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="409.0,180.0 409.0,220.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<text x="384.0" y="205.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">dtq 2</text>
+<polyline points="400.0,220.0 400.0,260.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="244.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">rcv_dtq</text>
+<rect x="335.0" y="260.0" width="130.0" height="40.0" rx="6" fill="#fce7f3" stroke="#be185d" stroke-width="1.2"/>
+<text x="400.0" y="284.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">Task 2</text>
+<text x="475.0" y="285.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#be185d">CPU 1</text>
+<text x="321.0" y="285.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" fill="#546e7a">0.2 秒持って表示</text>
+<polyline points="400.0,300.0 400.0,340.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="324.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">psnd_dtq</text>
+<rect x="355.0" y="340.0" width="90.0" height="40.0" rx="6" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<polyline points="433.0,340.0 433.0,380.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="421.0,340.0 421.0,380.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="409.0,340.0 409.0,380.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<text x="384.0" y="365.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">dtq 3</text>
+<polyline points="400.0,380.0 400.0,420.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="404.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">rcv_dtq</text>
+<rect x="335.0" y="420.0" width="130.0" height="40.0" rx="6" fill="#e0f7fa" stroke="#0891b2" stroke-width="1.2"/>
+<text x="400.0" y="444.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">Task 3</text>
+<text x="475.0" y="445.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#0891b2">CPU 0</text>
+<text x="321.0" y="445.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" fill="#546e7a">0.2 秒持って表示</text>
+<polyline points="400.0,460.0 400.0,500.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="484.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">psnd_dtq</text>
+<rect x="355.0" y="500.0" width="90.0" height="40.0" rx="6" fill="#f1f5f9" stroke="#263238" stroke-width="1.2"/>
+<polyline points="433.0,500.0 433.0,540.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="421.0,500.0 421.0,540.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<polyline points="409.0,500.0 409.0,540.0" fill="none" stroke="#94a3b8" stroke-width="0.8"/>
+<text x="384.0" y="525.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">dtq 4</text>
+<polyline points="400.0,540.0 400.0,580.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="410.0" y="564.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">rcv_dtq</text>
+<rect x="335.0" y="580.0" width="130.0" height="40.0" rx="6" fill="#e0f7fa" stroke="#0891b2" stroke-width="1.2"/>
+<text x="400.0" y="604.7" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">Task 1</text>
+<text x="475.0" y="605.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#0891b2">CPU 0</text>
+<text x="321.0" y="605.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="end" fill="#546e7a">0.2 秒持って表示</text>
+<rect x="610.0" y="320.0" width="140.0" height="80.0" rx="6" fill="#fef9c3" stroke="#263238" stroke-width="1.2"/>
+<text x="680.0" y="355.6" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238" font-weight="bold">sem 1</text>
+<text x="680.0" y="373.8" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" text-anchor="middle" fill="#263238">バケツ 3 個</text>
+<polyline points="520.0,120.0 680.0,120.0 680.0,320.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="688.0" y="150.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">wai_sem</text>
+<text x="688.0" y="166.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">1 個取る</text>
+<polyline points="520.0,600.0 680.0,600.0 680.0,400.0" fill="none" stroke="#263238" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="688.0" y="560.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="start" fill="#546e7a">sig_sem</text>
+<text x="688.0" y="576.0" font-family="Hiragino Sans, 'Hiragino Kaku Gothic ProN', 'Noto Sans CJK JP', 'Yu Gothic', Meiryo, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" text-anchor="start" fill="#546e7a">1 個返す</text>
+</svg>

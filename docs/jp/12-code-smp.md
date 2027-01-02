@@ -1,7 +1,7 @@
-# コードを読む 6: 2 つ目の CPU とキーボード
+# 12. コードを読む: 2 つ目の CPU とキーボード
 
 CPU ごとの Local APIC の使い方、CPU 1 の起こし方、両 CPU が共有するカーネルロック、キーボードの割り込み処理を、関数ごとに読む。
-仕組みの全体像は [smp.md](smp.md) と [interrupt.md §12](interrupt.md#12-キーボード-irq-1) にある。
+仕組みの全体像は [11-smp.md](11-smp.md) と [05-interrupt.md §12](05-interrupt.md#12-キーボード-irq-1) にある。
 
 | ファイル | 行数 | 役割 |
 |---|---:|---|
@@ -27,7 +27,7 @@ void kernel_unlock(void);
 ```
 
 `VECT_APIC_TIMER` は APIC タイマーの割り込みベクタで、両方の CPU で同じ値を使う。32 以上の空いているベクタなら何でもよく、
-0x9A は v0.0.1 から引き継いだ決め打ちの値である。`idt_init()` がこのベクタに `intr_apic_timer` を登録する ([code-init.md](code-init.md))。
+0x9A は v0.0.1 から引き継いだ決め打ちの値である。`idt_init()` がこのベクタに `intr_apic_timer` を登録する ([06-code-init.md](06-code-init.md))。
 
 ここにない smp.c の関数が 2 つある。`cpu_id()` はカーネル (kernel/*.c) からも使うので `kernel/kernel.h` で宣言し、
 `c_intr_apic_timer()` は intr.s からしか呼ばないのでどこでも宣言しない。
@@ -52,7 +52,7 @@ void kernel_unlock(void);
 ```
 
 Local APIC は CPU ごとに 1 つある割り込みコントローラで、レジスタは物理アドレス 0xFEE00000 からの 4 KB に並んでいる
-([smp.md §2](smp.md#2-local-apic))。0xFEE00000 は Intel が決めた電源投入時の既定のアドレスで、このカーネルは場所を変えない。
+([11-smp.md §2](11-smp.md#2-local-apic))。0xFEE00000 は Intel が決めた電源投入時の既定のアドレスで、このカーネルは場所を変えない。
 オフセットはすべて Intel SDM Vol.3 の 10.4 節の値で、各レジスタは 16 バイト境界に置かれた 32 ビットの値である。
 
 | 定数 | オフセット | このカーネルでの使い方 |
@@ -63,7 +63,7 @@ Local APIC は CPU ごとに 1 つある割り込みコントローラで、レ�
 | `LAPIC_ICR_LOW` | 0x300 | 書くと他の CPU にメッセージ (IPI) を送る (§5.2) |
 | `LAPIC_LVT_TIMER` / `LAPIC_TIMER_INIT` / `LAPIC_TIMER_DIV` | 0x320 / 0x380 / 0x3E0 | APIC タイマーのモードとベクタ、初期値、分周 (§3.1) |
 
-0xFEE00000 のページは page.c が「キャッシュしない」設定で対応付けている ([code-init.md](code-init.md))。
+0xFEE00000 のページは page.c が「キャッシュしない」設定で対応付けている ([06-code-init.md](06-code-init.md))。
 APIC のレジスタへの読み書きはメモリではなく APIC への命令なので、キャッシュに溜められては困るからである。
 
 ### 2.2 lapic_reg
@@ -90,7 +90,7 @@ cpu_id(void)
 ```
 
 この命令を実行している CPU の番号を返す。0xFEE00000 はどの CPU から見ても同じアドレスだが、各 CPU には自分の Local APIC が見えるので、
-同じコードが CPU 0 では 0、CPU 1 では 1 を返す ([smp.md §2.1](smp.md#21-自分はどの-cpu-か))。
+同じコードが CPU 0 では 0、CPU 1 では 1 を返す ([11-smp.md §2.1](11-smp.md#21-自分はどの-cpu-か))。
 
 - QEMU は APIC ID を 0、1 と振るので、ID をそのまま `run_tskid[]`、`switch_request[]`、`tss[]` の添字に使える。
   実機では ID が 0、1 と並ぶとは限らない (このカーネルはそれを想定していない)
@@ -115,7 +115,7 @@ lapic_init(void)
   外せないので、`apic_timer_init()` より前に呼ぶ必要がある
 - SVR の下位 8 ビットは spurious 割り込みのベクタである。spurious 割り込みは、APIC が割り込みを渡そうとして取り消したときに出る「空の」割り込みで、
   値は必ず何か書く必要がある。0xFF にするのは、古い CPU では下位 4 ビットが 1111 に固定されているからである
-- IDT の 0xFF には専用の受け口がなく、`intr_unexpected` になる ([code-entry.md](code-entry.md))。spurious 割り込みが来ると、その CPU は表示して止まる
+- IDT の 0xFF には専用の受け口がなく、`intr_unexpected` になる ([07-code-entry.md](07-code-entry.md))。spurious 割り込みが来ると、その CPU は表示して止まる
 
 ---
 
@@ -138,7 +138,7 @@ apic_timer_init(void)
 ```
 
 この CPU の APIC タイマーを、約 8.4 ms ごとに `VECT_APIC_TIMER` (0x9A) の割り込みを入れる周期モードで動かす。`main()` と `ap_main()` が呼ぶ。
-APIC タイマーが必要な理由 (CPU 1 には PIC の割り込みが来ない) は [smp.md §4.1](smp.md#41-なぜ必要か)。
+APIC タイマーが必要な理由 (CPU 1 には PIC の割り込みが来ない) は [11-smp.md §4.1](11-smp.md#41-なぜ必要か)。
 
 | 書く値 | 意味 | 根拠 |
 |---|---|---|
@@ -147,7 +147,7 @@ APIC タイマーが必要な理由 (CPU 1 には PIC の割り込みが来な�
 | Initial Count = 0x80000 | 初期値 524,288。書いた時点で数え始める | v0.0.1 の値 |
 
 周期は、QEMU の APIC のバスクロックが 1 GHz (1 ns) なので、0x80000 × 16 × 1 ns ≈ 8.4 ms (1 秒に約 120 回) になる
-([smp.md §4.2](smp.md#42-周期))。実機ではバスクロックが違うので周期も変わるが、APIC タイマーは時間を数えないので (数えるのは PIT)、
+([11-smp.md §4.2](11-smp.md#42-周期))。実機ではバスクロックが違うので周期も変わるが、APIC タイマーは時間を数えないので (数えるのは PIT)、
 周期がずれても動作は変わらない。初期値を最後に書くのは、モードとベクタを決めてから数え始めるためである。
 
 この時点では IF = 0 なので、APIC タイマーが 0 になっても割り込みは CPU に入らず、Local APIC の中で保留される。
@@ -163,7 +163,7 @@ c_intr_apic_timer(void)
 }
 ```
 
-`intr_apic_timer` (intr.s) から、両方の CPU で約 8.4 ms ごとに呼ばれる ([code-entry.md](code-entry.md))。EOI レジスタに 0 を書くだけである。
+`intr_apic_timer` (intr.s) から、両方の CPU で約 8.4 ms ごとに呼ばれる ([07-code-entry.md](07-code-entry.md))。EOI レジスタに 0 を書くだけである。
 EOI を書かないと、Local APIC はこれ以下の優先度の割り込みを次から渡さない。
 
 この関数自体は何もしない。大事なのは、戻った後に `intr_return` → `switch_task()` を通ることである。もう一方の CPU が
@@ -190,7 +190,7 @@ xchg(volatile int *lock, int value)
 }
 ```
 
-`kernel_lk` はカーネルのデータ全体を守る 1 つのロックで、0 = 空き、1 = 使用中である ([smp.md §5.1](smp.md#51-1-つのロックで全部を守る))。
+`kernel_lk` はカーネルのデータ全体を守る 1 つのロックで、0 = 空き、1 = 使用中である ([11-smp.md §5.1](11-smp.md#51-1-つのロックで全部を守る))。
 .bss にあるので 0 (空き) から始まる。`volatile` なので、空回りのループの中でも毎回メモリから読み直される。
 
 `xchg(lock, value)` は、`*lock` に `value` を書き、書く前の値を返す。これを 1 つの命令 `xchgl` で行う。
@@ -200,7 +200,7 @@ xchg(volatile int *lock, int value)
 - `"memory"`: コンパイラに「この命令はメモリ全体に関わる」と伝える。ロックの前後で、カーネルのデータへの読み書きを
   コンパイラがロックの外へ移動させないようにするためである
 - メモリを相手にする `xchgl` は、`lock` 接頭辞を付けなくても CPU がバスをロックして、読み出しと書き込みを 1 つの操作で行う。
-  2 つの CPU が同時に実行しても、古い値 0 を受け取るのは一方だけである ([smp.md §5.3](smp.md#53-xchgl-によるスピンロック))
+  2 つの CPU が同時に実行しても、古い値 0 を受け取るのは一方だけである ([11-smp.md §5.3](11-smp.md#53-xchgl-によるスピンロック))
 
 ### 4.2 kernel_lock / kernel_unlock
 
@@ -228,14 +228,14 @@ kernel_unlock(void)
 | 場所 | 取る / 放す |
 |---|---|
 | `intr_irq0` / `intr_irq1` / `intr_apic_timer` / `intr_syscall` (intr.s) | SAVE_ALL の直後に取る |
-| `intr_resume` (intr.s) | ESP が再開するタスクのフレームに移った後、RESTORE_ALL の直前に放す ([smp.md §5.2](smp.md#52-放すのが-restore_all-の直前である理由)) |
+| `intr_resume` (intr.s) | ESP が再開するタスクのフレームに移った後、RESTORE_ALL の直前に放す ([11-smp.md §5.2](11-smp.md#52-放すのが-restore_all-の直前である理由)) |
 | `main()` / `ap_main()` (main.c) | タスクを生成する前に取る。`run_first_task()` → `start_task` → `intr_resume` で放す |
 | `intr_gp` / `intr_pf` / `intr_unexpected` | 取らない (表示して止まるだけ) |
 
 - 待つ間も IF = 0 (カーネルの中) なので、ロックを持つ CPU は割り込まれず、すぐに放す。待つ側も割り込まれない
 - 同じ CPU が 2 回取ることはない。カーネルの中では割り込みが入れ子にならないからである。このロックは同じ CPU からの 2 回目を許さないので、
   もし 2 回取れば自分を待ち続けて止まる
-- 画面出力もカーネルの中なので、このロックだけで足りる ([smp.md §5.4](smp.md#54-画面出力にもロックは-1-つで足りる))
+- 画面出力もカーネルの中なので、このロックだけで足りる ([11-smp.md §5.4](11-smp.md#54-画面出力にもロックは-1-つで足りる))
 
 ---
 
@@ -270,7 +270,7 @@ ICR (Interrupt Command Register) の下位 32 ビットに書く値は、次の�
 | 8〜10 (配送モード) | 101 → 0x500 / 110 → 0x600 | INIT / STARTUP |
 | 0〜7 (ベクタ) | 0x03 | STARTUP のときだけ使う。AP は物理アドレス 0x03 × 0x1000 = 0x3000 から実行を始める |
 
-`SIPI_PAGE` = 3 は計算で決まる値である。boot.s が start.s を 0x3000 に読み込んでいるので ([code-boot.md](code-boot.md))、
+`SIPI_PAGE` = 3 は計算で決まる値である。boot.s が start.s を 0x3000 に読み込んでいるので ([04-code-boot.md](04-code-boot.md))、
 0x3000 ÷ 0x1000 = 3 になる。`cpu_num` は start.s の変数で、AP かどうかの目印である。`volatile` を付けた理由は §5.2。
 
 `delay()` は、起動の手順が求める待ち時間 (INIT の後 10 ms、STARTUP の後 200 μs) のための空ループである。
@@ -294,7 +294,7 @@ smp_start_ap(void)
 }
 ```
 
-CPU 0 の `main()` が、Task 1 と 5 を生成した後、カーネルロックを持ったまま呼ぶ。手順の図は [smp.md §3.1](smp.md#31-手順)。
+CPU 0 の `main()` が、Task 1 と 5 を生成した後、カーネルロックを持ったまま呼ぶ。手順の図は [11-smp.md §3.1](11-smp.md#31-手順)。
 
 1. `cpu_num = 1` を、INIT を送る**前**に書く。CPU 1 は start.s の中でこの値を見て、CPU 0 の道 (.bss のクリアと `main()`) ではなく
    `ap_entry` へ分かれるからである。コンパイラは `volatile` どうしの読み書きを省かず、順番も入れ替えない。
@@ -305,7 +305,7 @@ CPU 0 の `main()` が、Task 1 と 5 を生成した後、カーネルロック
 4. 各送信の後は `delay()` で待つだけで、送信が終わったか (ICR のビット 12、Delivery Status) は確かめない
 
 CPU 1 は 0x3000 からリアルモードで start.s を実行し、プロテクトモードに入って `ap_main()` へ進む。その先は CPU 0 と同じ仕組みで、
-start.s での分岐は [code-boot.md](code-boot.md)、`ap_main()` の初期化は [code-init.md](code-init.md) で読む。
+start.s での分岐は [04-code-boot.md §5.4](04-code-boot.md#54-cpu-の判定)、`ap_main()` の初期化は [06-code-init.md §10](06-code-init.md#10-ap_main) で読んだ。
 `ap_main()` はタスクを生成する前に `kernel_lock()` を呼ぶので、CPU 0 が `run_first_task(0)` でロックを放すまでそこで待つ。
 
 ---
@@ -328,7 +328,7 @@ PC/AT のキーボードコントローラ (i8042) は、I/O ポート 0x60 に�
 どちらも PC/AT の決まった番号である。コマンド 0xFE は「CPU のリセット線を一度動かす」である。
 
 スキャンコードの値は、BIOS の初期設定 (セット 1) のものである。キーを押すと押したコード、離すとビット 7 (`SC_RELEASE`) を立てたコードが届く。
-`SC_CTRL` と `SC_C` は Ctrl キーと C キーのコードで、Ctrl+C を見分けるためだけに使う ([interrupt.md §12.2](interrupt.md#122-スキャンコード))。
+`SC_CTRL` と `SC_C` は Ctrl キーと C キーのコードで、Ctrl+C を見分けるためだけに使う ([05-interrupt.md §12.2](05-interrupt.md#122-スキャンコード))。
 Shift は扱わないので、Shift のコードの定数はない。
 
 ### 6.2 key_map
@@ -366,7 +366,7 @@ ID	key_dtq_id;
 
 - `ctrl_down` は、Ctrl を押している間 1 になる。キーを押したときと離したときの両方のコードを見て更新する (§6.4)
 - `key_dtq_id` は文字を送るデータキューの ID である。キーボードタスク (Task 4) が起動時に拡張サービス `set_key_dtq(1)` を呼ぶと、
-  カーネルの `sys_set_key_dtq()` (kernel/syscall.c、[code-ipc.md](code-ipc.md)) が 1 を書く。それまでの 0 の間、キーは捨てる。
+  カーネルの `sys_set_key_dtq()` (kernel/syscall.c、[10-code-ipc.md](10-code-ipc.md)) が 1 を書く。それまでの 0 の間、キーは捨てる。
   `static` でないのは、syscall.c から書くためと、GDB で `print key_dtq_id` と見るためである
 
 2 つとも .bss (カーネルのページ) にあり、0 から始まる。
@@ -390,8 +390,8 @@ key_intr(void)
 		return;
 ```
 
-IRQ 1 のたびに、`intr_irq1` → `c_intr_irq1()` (interrupt.c、[code-entry.md](code-entry.md)) から呼ばれる。PIC は IRQ を CPU 0 にしか配らないので、
-CPU 0 で、カーネルロックを持った状態で動く。全体の流れの図は [interrupt.md §12.1](interrupt.md#121-流れ)。
+IRQ 1 のたびに、`intr_irq1` → `c_intr_irq1()` (interrupt.c、[07-code-entry.md](07-code-entry.md)) から呼ばれる。PIC は IRQ を CPU 0 にしか配らないので、
+CPU 0 で、カーネルロックを持った状態で動く。全体の流れの図は [05-interrupt.md §12.1](05-interrupt.md#121-流れ)。
 
 - 最初に必ずポート 0x60 を読む。読むまでコントローラは次のコードを出さないので、どの道で `return` してもこの読み出しは済んでいる
 - `key` はビット 7 を落としたキーの番号、`pressed` は押したとき 1、離したとき 0 である
@@ -410,7 +410,7 @@ CPU 0 で、カーネルロックを持った状態で動く。全体の流れ�
 
 Ctrl+C のとき、画面の行 12、列 28 (0 から数える) に属性 0x4F (赤地に白) で「System halted.」を出し、キーボードコントローラに 0xFE を送って
 CPU をリセットする。リセットが起きるまでは空ループで待つ。EOI もロックの解放もしないが、マシンごとリセットされるので問題ない。
-`run.sh` は QEMU を `-no-reboot` 付きで起動するので、QEMU は再起動せずに終了する ([interrupt.md §12.3](interrupt.md#123-ctrlc))。
+`run.sh` は QEMU を `-no-reboot` 付きで起動するので、QEMU は再起動せずに終了する ([05-interrupt.md §12.3](05-interrupt.md#123-ctrlc))。
 Ctrl と C 以外のキーの組み合わせでは Ctrl は無視され、普通の文字になる。
 
 ```c
@@ -420,22 +420,25 @@ Ctrl と C 以外のキーの組み合わせでは Ctrl は無視され、普通
 }
 ```
 
-表で文字にし、文字があって送り先が決まっていれば、`sys_ipsnd_dtq()` (kernel/sys_dtq.c、[code-ipc.md](code-ipc.md)) でデータキューに送る。
+表で文字にし、文字があって送り先が決まっていれば、`sys_ipsnd_dtq()` (kernel/sys_dtq.c、[10-code-ipc.md](10-code-ipc.md)) でデータキューに送る。
 
 - 割り込みハンドラは待てないので、待たずに送る `ipsnd_dtq` を使う。カーネルの中なので、システムコールではなくカーネルの関数を直接呼ぶ
 - Task 4 が `rcv_dtq(1)` で待っていれば、文字は Task 4 の受け取り先に直接書かれ、`make_ready()` で Task 4 の待ちが解ける。`switch_request[]` が両方の CPU に立ち、
   CPU 1 の次の APIC タイマー割り込み (§3.2) の出口で Task 4 が動き出す
-- 待っているタスクがなければ、データキューのリングバッファに入る。いっぱいなら `E_TMOUT` が返るが、戻り値は見ずにそのキーを捨てる
-- 文字を画面に出すのは Task 4 であり、この関数は表示しない ([code-demo.md](code-demo.md))
+- 待っているタスクがなければ (デモでは Task 4 が `wai_sem(1)` でバケツを待っている間など)、データキューのリングバッファ (16 文字分) に入る。
+  いっぱいなら `E_TMOUT` が返るが、戻り値は見ずにそのキーを捨てる
+- 文字を画面に出すのは Task 4 であり、この関数は表示しない ([13-code-demo.md](13-code-demo.md))
 
 ---
 
 ## 関連ドキュメント
 
-- [smp.md](smp.md) — BSP と AP、Local APIC、APIC タイマー、カーネルロックの仕組み
-- [interrupt.md](interrupt.md) — IDT、PIC、キーボード割り込みの流れ
-- [kernel.md](kernel.md) — データキューと待ち行列
-- [debug.md](debug.md) — GDB で 2 つの CPU とキー入力を追う
-- 前の章: [code-ipc.md](code-ipc.md) — 同期・通信とシステムコール
-- 次の章: [code-demo.md](code-demo.md) — デモのタスク
-- 関連する章: [code-boot.md](code-boot.md) (start.s の分岐)、[code-init.md](code-init.md) (`ap_main()`)、[code-entry.md](code-entry.md) (intr.s の入口と出口)
+- [11-smp.md](11-smp.md) — BSP と AP、Local APIC、APIC タイマー、カーネルロックの仕組み
+- [05-interrupt.md](05-interrupt.md) — IDT、PIC、キーボード割り込みの流れ
+- [08-kernel.md](08-kernel.md) — データキューと待ち行列
+- [14-debug.md](14-debug.md) — GDB で 2 つの CPU とキー入力を追う
+- 関連する章: [04-code-boot.md](04-code-boot.md) (start.s の分岐)、[06-code-init.md](06-code-init.md) (`ap_main()`)、[07-code-entry.md](07-code-entry.md) (intr.s の入口と出口)
+
+---
+
+[← 11. SMP: 2 つの CPU で動かす](11-smp.md) ・ [目次](00-guide.md) ・ [13. コードを読む: デモのタスク →](13-code-demo.md)

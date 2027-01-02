@@ -34,7 +34,7 @@
 #define PG_NOCACHE	0x010		/* PCD: device registers, not memory */
 
 /* 0 - 8 MB: all the kernel uses lies below 0x7A0000 (CPU 0's boot     */
-/* stack, boot.md).  Each page table covers 1024 * 4 KB = 4 MB.        */
+/* stack, 03-boot.md).  Each page table covers 1024 * 4 KB = 4 MB.        */
 #define LOW_TABLES	2
 
 #define LAPIC_BASE	0xfee00000

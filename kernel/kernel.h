@@ -9,8 +9,9 @@
 #define MAX_TSKID	16	/* task IDs 1..16 (tsk[0] is unused) */
 #define NUM_CPUS	2
 
-/* The demo uses semaphore 1 and data queue 1; a few more IDs are left  */
-/* for experiments.                                                     */
+/* The demo uses semaphore 1 and data queues 1-4 (the keyboard queue   */
+/* and the three queues of the relay); semaphores 2-4 are left for     */
+/* experiments.                                                         */
 #define MAX_SEMID	4
 #define MAX_DTQID	4
 

@@ -1,9 +1,10 @@
-# カーネル: タスクとスケジューラ
+# 8. カーネル: タスクとスケジューラ
 
 μITRON 4.0 のタスクがどう表現され、どの順番で実行され、どう待ち・どう起こされるかを説明する。
 対象ファイルは `kernel/kernel.h`、`kernel/sched.c`、`kernel/sys_tsk.c` である。
 CPU が実際にタスクを切り替える仕組み (スタックの差し替え) は
-[interrupt.md §11](interrupt.md#11-コンテキストスイッチ) で説明する。
+[05-interrupt.md §11](05-interrupt.md#11-コンテキストスイッチ) で説明し、そのコードを [07-code-entry.md](07-code-entry.md) で読んだ。
+この章は、その切り替えのときに「次にどのタスクを動かすか」を決める側の話である。
 
 ---
 
@@ -19,7 +20,7 @@ CPU が実際にタスクを切り替える仕組み (スタックの差し替�
 - タスク ID (1〜16)
 - 優先度 (1 が最も高く、16 が最も低い)
 - 状態 (実行中・実行可能・待ちなど)
-- 自分専用のスタック 2 本 (ユーザー用とカーネル用。[interrupt.md §10](interrupt.md#10-ring-3-への入り方))
+- 自分専用のスタック 2 本 (ユーザー用とカーネル用。[05-interrupt.md §10](05-interrupt.md#10-ring-3-への入り方))
 
 ---
 
@@ -44,7 +45,8 @@ CPU が実際にタスクを切り替える仕組み (スタックの差し替�
 - `schedule(cpu)`: その CPU で次に動かすタスクを選び、`TTS_RUN` にする
 
 `make_ready()` と `make_wait()` は `switch_request[]` を立てる。
-実際の切り替えは、次にカーネルから出るとき (`intr_return`) に起きる。
+実際の切り替えは、次にカーネルから出るとき (`intr_return` の `switch_task()`) に起きる
+([07-code-entry.md §2.7](07-code-entry.md#27-intr_return-タスクの切り替え))。
 
 ---
 
@@ -80,7 +82,7 @@ GDB では `print tsk[1]` で Task 1 の状態を、`print run_tskid` で各 CPU
 3. 同じ優先度なら、`order` が最も小さい (先に実行可能になった)
 
 ```
- 例: CPU 0 で Task 1 が slp_tsk() を呼んだ直後
+ 例: CPU 0 で Task 1 が rcv_dtq() で待ちに入った直後
 
   ID  cpu  tskstat  tskpri  order
    1   0   WAI       15      8     ← 待ちなので対象外
@@ -105,7 +107,7 @@ GDB では `print tsk[1]` で Task 1 の状態を、`print run_tskid` で各 CPU
 - タスクは、生成したタスク (または `main()` / `ap_main()`) が動いている CPU に固定される (`tsk[].cpu`)。
   CPU 0 用と CPU 1 用のタスクは、同じ `tsk[]` の中で `cpu` の値だけで区別する
 - デモでは、CPU 0 の `main()` が Task 1 を、CPU 1 の `ap_main()` が Task 2 を生成する。
-  Task 1 が生成する Task 3 は CPU 0 で、Task 2 が生成する Task 4 は CPU 1 で動く ([smp.md](smp.md))
+  Task 1 が生成する Task 3 は CPU 0 で、Task 2 が生成する Task 4 は CPU 1 で動く ([11-smp.md](11-smp.md))
 - CPU ごとに、最低優先度 (16) で決して待たないアイドルタスクがある (Task 5 が CPU 0、
   Task 6 が CPU 1)。その CPU の他のタスクがすべて待ちに入っても、`schedule()` は必ずアイドルタスクを選べる。
   アイドルタスクは Ring 3 で空ループするだけである (`hlt` は特権命令なので使えない)
@@ -129,9 +131,10 @@ GDB では `print tsk[1]` で Task 1 の状態を、`print run_tskid` で各 CPU
 
 ![slp_tsk の前に届いた起床要求](../images/jp/wakeup-early.svg)
 
-デモの Task 1 と Task 3 は、この 2 つで交互に動く (`kernel/user.c`)。
+現在のデモ (バケツリレー) はこの 2 つを使っていない。次の図は、同じ CPU の 2 つのタスクが
+この 2 つで交互に動く例である (以前のデモの Task 1 と Task 3 はこの形だった)。
 
-![Task 1 と Task 3 の交代](../images/jp/sleep-wakeup.svg)
+![Task A と Task B の交代](../images/jp/sleep-wakeup.svg)
 
 ---
 
@@ -140,7 +143,7 @@ GDB では `print tsk[1]` で Task 1 の状態を、`print run_tskid` で各 CPU
 ### 6.1 ティック
 
 時間の単位は PIT の割り込み 1 回 = 1 ティック (1/60 秒、約 16.7 ms) である
-([interrupt.md §5](interrupt.md#5-pit-i8254))。μITRON 4.0 はミリ秒を推奨しているが、
+([05-interrupt.md §5](05-interrupt.md#5-pit-i8254))。μITRON 4.0 はミリ秒を推奨しているが、
 換算をなくすためにティックで数える。`dly_tsk(60)` はおよそ 1 秒待つ。
 
 ### 6.2 残り時間を数える
@@ -167,7 +170,7 @@ PIT の割り込みのたびに `c_intr_irq0()` が `sched_tick()` を呼び、`
 
 ### 6.3 待ちから戻ったときの戻り値
 
-サービスコールの戻り値は、タスクの EAX で返す ([interrupt.md §11.4](interrupt.md#114-システムコールの戻り値と待ち))。
+サービスコールの戻り値は、タスクの EAX で返す ([05-interrupt.md §11.4](05-interrupt.md#114-システムコールの戻り値と待ち))。
 タスクが待ちに入るときも、サービス (たとえば `sys_slp_tsk()`) はすぐに `E_OK` を返し、
 `c_intr_syscall()` がそれを、カーネルスタック上に保存したそのタスクのフレームの EAX に書く。
 タスクはそのまま眠り、起こされて再び選ばれると、RESTORE_ALL がその EAX を戻す。
@@ -184,12 +187,13 @@ PIT の割り込みのたびに `c_intr_irq0()` が `sched_tick()` を呼び、`
 
 | オブジェクト | 運ぶもの | 実装したサービス | デモでの使い方 |
 |-------------|---------|-----------------|---------------|
-| セマフォ (`sys_sem.c`) | 資源の数 | `cre_sem`、`sig_sem`、`wai_sem` | sem 1 で `shared_count` を排他 (CPU 1 の Task 2 と CPU 0 の Task 3) |
-| データキュー (`sys_dtq.c`) | 1 ワードのデータ | `cre_dtq`、`ipsnd_dtq` (割り込みハンドラ用)、`rcv_dtq` | dtq 1 でキー 1 文字ずつ (CPU 0 の割り込み → CPU 1 の Task 4) |
+| セマフォ (`sys_sem.c`) | 資源の数 | `cre_sem`、`sig_sem`、`wai_sem` | sem 1 でバケツ 3 個を数える (CPU 1 の Task 4 が取り、CPU 0 の Task 1 が返す) |
+| データキュー (`sys_dtq.c`) | 1 ワードのデータ | `cre_dtq`、`psnd_dtq`、`ipsnd_dtq` (割り込みハンドラ用)、`rcv_dtq` | dtq 1 でキーを Task 4 へ、dtq 2〜4 で文字をタスクからタスクへ 1 文字ずつ渡す |
 
-![キーが Task 4 に届くまで](../images/jp/key-path.svg)
+![キーがバケツリレーで Task 1 まで届く経路](../images/jp/relay-path.svg)
 
-ID はそれぞれ 1〜4 である (`MAX_SEMID`、`MAX_DTQID`)。デモが使うのは 1 だけで、残りは実験用に空けてある。
+ID はそれぞれ 1〜4 である (`MAX_SEMID`、`MAX_DTQID`)。デモはセマフォ 1 と、データキュー 1〜4 のすべてを使う
+([02-demo.md §3](02-demo.md#3-使っているカーネルの機能))。
 データキューの領域は、カーネルの静的配列 `dtq_area` (キューごとに 16 ワード) を使う。
 生成時のパケットの `dtq` には `NULL` を渡す。
 
@@ -204,17 +208,17 @@ ID はそれぞれ 1〜4 である (`MAX_SEMID`、`MAX_DTQID`)。デモが使う
   (最も早く待ち始めた) ものを探し、`make_ready()` で起こす
 
 ```
- 例: セマフォ 1 を Task 2 (CPU 1) が持っているとき
+ 例: セマフォ 1 (バケツ) が 3 個とも使われているとき
 
-  Task 3 (CPU 0): wai_sem(1)  → 資源がない → make_wait(3, TTW_SEM, 1)   Task 3 は眠る
-  Task 2 (CPU 1): sig_sem(1)  → first_waiter(TTW_SEM, 1) = 3
-                              → make_ready(3)    資源は数えずに Task 3 へ直接渡す
-  Task 3 (CPU 0): wai_sem(1) が E_OK で戻る (CPU 0 が次にカーネルから出るとき)
+  Task 4 (CPU 1): wai_sem(1)  → 資源がない → make_wait(4, TTW_SEM, 1)   Task 4 は眠る
+  Task 1 (CPU 0): sig_sem(1)  → first_waiter(TTW_SEM, 1) = 4
+                              → make_ready(4)    資源は数えずに Task 4 へ直接渡す
+  Task 4 (CPU 1): wai_sem(1) が E_OK で戻る (CPU 1 が次にカーネルから出るとき)
 ```
 
 起こす側と起こされる側が別の CPU にいてもよい。`make_ready()` は両方の CPU の `switch_request[]` を立てるので、
-CPU 0 は次の割り込み (APIC タイマーなら約 8.4 ms 以内) の出口で Task 3 に切り替わる
-([smp.md §4](smp.md#4-apic-タイマー))。
+CPU 1 は次の APIC タイマー割り込み (約 8.4 ms 以内) の出口で Task 4 に切り替わる
+([11-smp.md §4](11-smp.md#4-apic-タイマー))。
 
 待ち行列の順番は、どのオブジェクトも先着順 (`TA_TFIFO`) だけにしている。
 優先度順 (`TA_TPRI`) にするなら、`first_waiter()` で `schedule()` と同じように先に優先度を比べればよい。
@@ -225,6 +229,8 @@ CPU 0 は次の割り込み (APIC タイマーなら約 8.4 ms 以内) の出口
 受け取る側が先に待ちに入った場合、送る側はそのアドレスを知る必要がある。
 そこで、待ちに入るときに TCB の `wait_buf` に変数のアドレスを書いておき、
 送る側 (`sys_ipsnd_dtq()`) がそこへ直接書き込んでから `make_ready()` を呼ぶ。
+タスクから呼ぶ `psnd_dtq` も、割り込みハンドラから呼ぶ `ipsnd_dtq` と同じ `sys_ipsnd_dtq()` で処理する
+(仕様でも、2 つの違いは呼び出せる場所だけである)。
 
 ```
  Task 4: rcv_dtq(1, &data)      → キューが空
@@ -241,7 +247,8 @@ CPU 0 は次の割り込み (APIC タイマーなら約 8.4 ms 以内) の出口
 受け取る側が待っていないとき、データはキューのリングバッファにたまる。
 `dtqcnt` 個のワードの輪で、`head` (いちばん古いデータの位置) と `count` (個数) で表す。
 次のデータは `(head + count) % dtqcnt` に書き、取り出すときは `head` を 1 進める。
-リングが一杯のとき、`ipsnd_dtq` は送らずに `E_TMOUT` を返す (キーは捨てられる)。
+リングが一杯のとき、`psnd_dtq` / `ipsnd_dtq` は送らずに `E_TMOUT` を返す (データは捨てられる)。
+デモでは、キーボードのキュー (dtq 1) が一杯ならキーが捨てられる。dtq 2〜4 は容量がバケツの数 (3) と同じで、流れる文字は 3 個を超えないので一杯にならない。
 
 ---
 
@@ -265,13 +272,18 @@ CPU 0 は次の割り込み (APIC タイマーなら約 8.4 ms 以内) の出口
 |------|--------|
 | タスク | `act_tsk`、`ext_tsk`、`ter_tsk`、`chg_pri`、`ref_tsk`、`tslp_tsk`、`rel_wai`、`sus_tsk` など |
 | セマフォ | `pol_sem`、`twai_sem`、`del_sem`、`ref_sem` |
-| データキュー | `snd_dtq`、`psnd_dtq`、`tsnd_dtq`、`prcv_dtq`、`trcv_dtq` など |
+| データキュー | `snd_dtq`、`tsnd_dtq`、`prcv_dtq`、`trcv_dtq` など |
 | その他のオブジェクト | メッセージバッファ、イベントフラグ、メールボックス、ミューテックス、ランデブ、メモリプール、周期・アラームハンドラ |
 
 ---
 
 ## 関連ドキュメント
 
-- [interrupt.md](interrupt.md) — システムコールの入口、コンテキストスイッチ、TSS、キーボード割り込み
-- [smp.md](smp.md) — 2 つの CPU、APIC タイマー、カーネルロック
-- [boot.md](boot.md) — `main()` までの起動
+- [05-interrupt.md](05-interrupt.md) — システムコールの入口、コンテキストスイッチ、TSS、キーボード割り込み
+- [09-code-kernel.md](09-code-kernel.md)、[10-code-ipc.md](10-code-ipc.md) — この章の仕組みのコード
+- [11-smp.md](11-smp.md) — 2 つの CPU、APIC タイマー、カーネルロック
+- [03-boot.md](03-boot.md) — `main()` までの起動
+
+---
+
+[← 7. コードを読む: 割り込みの入口とタスク切り替え](07-code-entry.md) ・ [目次](00-guide.md) ・ [9. コードを読む: タスクとスケジューラ →](09-code-kernel.md)

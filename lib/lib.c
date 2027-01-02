@@ -90,6 +90,12 @@ cre_dtq(ID dtqid, const T_CDTQ *pk_cdtq)
 }
 
 ER
+psnd_dtq(ID dtqid, VP_INT data)
+{
+	return call_kernel(TFN_PSND_DTQ, dtqid, data, 0, 0, 0);
+}
+
+ER
 rcv_dtq(ID dtqid, VP_INT *p_data)
 {
 	return call_kernel(TFN_RCV_DTQ, dtqid, (VP_INT)p_data, 0, 0, 0);

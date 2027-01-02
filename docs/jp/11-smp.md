@@ -1,4 +1,4 @@
-# SMP: 2 つの CPU で動かす
+# 11. SMP: 2 つの CPU で動かす
 
 2 つ目の CPU をどう起こし、2 つの CPU がカーネルのデータをどう共有しているかを説明する。
 対象ファイルは `i386/smp.c`、`i386/main.c`、`i386/start.s`、`i386/intr.s` である。
@@ -19,8 +19,8 @@ CPU ごとに別に持つのは次のものだけである。
 
 | CPU ごとのもの | 置き場所 |
 |---------------|---------|
-| 起動時のスタック | CPU 0: 0x7A0000、CPU 1: 0x770000 (`start.s`、[boot.md](boot.md)) |
-| TSS | `tss[0]`、`tss[1]` (`interrupt.c`、[interrupt.md §8](interrupt.md#8-tss)) |
+| 起動時のスタック | CPU 0: 0x7A0000、CPU 1: 0x770000 (`start.s`、[03-boot.md](03-boot.md)) |
+| TSS | `tss[0]`、`tss[1]` (`interrupt.c`、[05-interrupt.md §8](05-interrupt.md#8-tss)) |
 | 実行中のタスク | `run_tskid[0]`、`run_tskid[1]` (`sched.c`) |
 | 切り替え要求 | `switch_request[0]`、`switch_request[1]` |
 | Local APIC | 各 CPU に 1 つ (§2) |
@@ -53,7 +53,7 @@ Local APIC は、CPU ごとに 1 つずつある割り込みコントローラ�
 ### 2.2 外部 IRQ は CPU 0 だけに届く
 
 PIT (IRQ 0) とキーボード (IRQ 1) は、これまでどおり PIC (i8259) を通る
-([interrupt.md §4](interrupt.md#4-pic-i8259))。PIC は CPU 0 にしかつながっていない。
+([05-interrupt.md §4](05-interrupt.md#4-pic-i8259))。PIC は CPU 0 にしかつながっていない。
 複数の CPU に IRQ を配る I/O APIC は使わない (設定が複雑になるため)。
 
 そのため、時間待ちを数える `sched_tick()` も、キーボードの `key_intr()` も、CPU 0 だけで動く。
@@ -71,7 +71,7 @@ CPU 0 の `main()` が `smp_start_ap()` を呼ぶと、次の順で CPU 1 が動
 - INIT、STARTUP、STARTUP の順は、Intel の MultiProcessor Specification が定める手順である
 - ICR の宛先には「自分以外の全員」(0x000C0000) を使う。CPU が 2 つなので、CPU 1 のことになる
 - STARTUP の下位 8 ビット (ベクタ) V を受けた AP は、物理アドレス V × 0x1000 から実行を始める。
-  V = 3 で 0x3000、つまり boot.s が `start.s` を読み込んだ場所である ([boot.md](boot.md))
+  V = 3 で 0x3000、つまり boot.s が `start.s` を読み込んだ場所である ([03-boot.md](03-boot.md))
 - 手順は INIT の後に 10 ms、STARTUP の後に 200 μs 待つことを求めている。`smp_start_ap()` は
   空ループで待つ。回数は実測で決めた値ではなく、十分に長いと見込んだ値である (QEMU は待たなくても動く)
 
@@ -88,12 +88,14 @@ CPU 1 も CPU 0 と同じ `start.s` を先頭から実行する。違いは、32
    (CPU 1)  ESP = 0x770000 → ap_main()      .bss はクリアしない (CPU 0 が使用中)
 ```
 
-`cpu_num` を .bss ではなく読み込むイメージの中に置く理由は [boot.md](boot.md) を参照。
+`cpu_num` を .bss ではなく読み込むイメージの中に置く理由は [03-boot.md §4.5](03-boot.md#45-bss-のクリアと-cpu-の判定) を参照。
+このコードは [04-code-boot.md §5.4](04-code-boot.md#54-cpu-の判定)〜§5.6 で読んだ。
 
 ### 3.3 ap_main
 
 ```
  ap_main()
+   paging_enable()      CPU 0 が作ったページテーブルを、この CPU の CR3 に読み込んでページングを有効にする
    idt_load()           CPU 0 が作った IDT を、この CPU の IDTR にも読み込む
    tss_init(1)          CPU 1 用の TSS
    lapic_init()         Local APIC を有効にする
@@ -103,8 +105,10 @@ CPU 1 も CPU 0 と同じ `start.s` を先頭から実行する。違いは、32
    run_first_task(1)
 ```
 
+1 行ずつの説明は [06-code-init.md §10](06-code-init.md#10-ap_main) にある。
+
 タスクは、それを生成したタスク (または `main()` / `ap_main()`) と同じ CPU で動く
-([kernel.md §4.3](kernel.md#43-cpu-アフィニティとアイドルタスク))。
+([08-kernel.md §4.3](08-kernel.md#43-cpu-アフィニティとアイドルタスク))。
 そこで、CPU 1 で動かしたい Task 2 は CPU 1 の `ap_main()` が生成する。Task 2 が生成する Task 4 も CPU 1 で動く。
 
 ---
@@ -114,9 +118,9 @@ CPU 1 も CPU 0 と同じ `start.s` を先頭から実行する。違いは、32
 ### 4.1 なぜ必要か
 
 タスクの切り替えは、カーネルの出口 `intr_return` で `switch_request[cpu]` を見たときにだけ起きる
-([interrupt.md §11](interrupt.md#11-コンテキストスイッチ))。
+([05-interrupt.md §11](05-interrupt.md#11-コンテキストスイッチ)、[07-code-entry.md §4.3](07-code-entry.md#43-switch_task))。
 CPU 1 には PIC の割り込みが来ないので、CPU 1 のタスクがシステムコールを呼ばない限り、CPU 1 はカーネルに入らない。
-たとえば CPU 1 でアイドルタスクが空回りしているとき、CPU 0 が Task 4 を起こしても (キー入力)、
+たとえば CPU 1 でアイドルタスクが空回りしているとき、CPU 0 が Task 4 を起こしても (キー入力や、Task 1 の `sig_sem`)、
 CPU 1 はそれに気づけない。
 
 APIC タイマーは、各 CPU に約 8.4 ms ごとに割り込みを入れ、強制的にカーネルの出口を通らせる。
@@ -155,6 +159,8 @@ PIT と違って時間待ちを数えないので、周期が多少ずれても�
 (Big Kernel Lock と呼ばれる方式)。
 CPU はカーネルに入るとすぐにロックを取り、カーネルを出る直前に放す。
 カーネルのコードを実行している CPU は、いつも多くても 1 つになる。
+次の入口と出口のコードは [07-code-entry.md §2.5](07-code-entry.md#25-intr_irq0--intr_irq1--intr_apic_timer)〜§2.8 で 1 命令ずつ読んだ。
+ここでは、ロックを取る・放す位置だけを抜き出す。
 
 ```
  intr_irq0 / intr_irq1 / intr_apic_timer / intr_syscall
@@ -170,7 +176,7 @@ CPU はカーネルに入るとすぐにロックを取り、カーネルを出�
    iret
 ```
 
-- カーネルの中では割り込みが禁止されている ([interrupt.md §11.3](interrupt.md#113-割り込みは入れ子にならない))。
+- カーネルの中では割り込みが禁止されている ([05-interrupt.md §11.3](05-interrupt.md#113-割り込みは入れ子にならない))。
   ロックを持っている CPU が割り込まれることはないので、ロックはすぐに放される
 - 例外の入口 (#GP など) はロックを取らない。表示して停止するだけだからである
 - `main()` / `ap_main()` もタスクを生成する前にロックを取る。`run_first_task()` から `start_task` を経て
@@ -215,7 +221,7 @@ void kernel_unlock(void) { xchg(&kernel_lk, 0); }
 
 ## 6. 確認
 
-GDB で 2 つの CPU を見られる ([debug.md](debug.md))。
+GDB で 2 つの CPU を見られる ([14-debug.md](14-debug.md))。
 
 ```
 (gdb) info threads          Thread 1 = CPU 0、Thread 2 = CPU 1
@@ -227,7 +233,12 @@ GDB で 2 つの CPU を見られる ([debug.md](debug.md))。
 
 ## 関連ドキュメント
 
-- [boot.md](boot.md) — `start.s`、`cpu_num`、メモリマップ
-- [interrupt.md](interrupt.md) — IDT、TSS、コンテキストスイッチ
-- [kernel.md](kernel.md) — スケジューラ、CPU アフィニティ
-- [debug.md](debug.md) — GDB で 2 つの CPU を見る
+- [03-boot.md](03-boot.md) — `start.s`、`cpu_num`、メモリマップ
+- [05-interrupt.md](05-interrupt.md) — IDT、TSS、コンテキストスイッチ
+- [12-code-smp.md](12-code-smp.md) — この章の仕組みのコード (smp.c)
+- [08-kernel.md](08-kernel.md) — スケジューラ、CPU アフィニティ
+- [14-debug.md](14-debug.md) — GDB で 2 つの CPU を見る
+
+---
+
+[← 10. コードを読む: 同期・通信とシステムコール](10-code-ipc.md) ・ [目次](00-guide.md) ・ [12. コードを読む: 2 つ目の CPU とキーボード →](12-code-smp.md)

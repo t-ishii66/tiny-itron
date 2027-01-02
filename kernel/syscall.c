@@ -61,6 +61,8 @@ syscall_dispatch(FN fncd, VP_INT a1, VP_INT a2, VP_INT a3, VP_INT a4,
 
 	case TFN_CRE_DTQ:
 		return sys_cre_dtq(a1, (const T_CDTQ *)a2);
+	case TFN_PSND_DTQ:		/* same as ipsnd_dtq, from a task */
+		return sys_ipsnd_dtq(a1, a2);
 	case TFN_RCV_DTQ:
 		return sys_rcv_dtq(a1, (VP_INT *)a2);
 

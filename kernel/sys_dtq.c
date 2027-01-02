@@ -12,9 +12,9 @@
 /*     0   1   2   3   4   5                                              */
 /*                                                                        */
 /* In the demo the keyboard interrupt handler sends characters with       */
-/* ipsnd_dtq and the keyboard task receives them with rcv_dtq.            */
+/* ipsnd_dtq, and the tasks pass them on with psnd_dtq and rcv_dtq.       */
 /*                                                                        */
-/* Not implemented: snd_dtq / psnd_dtq / trcv_dtq and friends, del_dtq,  */
+/* Not implemented: snd_dtq / tsnd_dtq / trcv_dtq and friends, del_dtq,  */
 /* ref_dtq, TA_TPRI, dtqcnt = 0, a caller's area (pk_cdtq->dtq is not  */
 /* read); no E_ID checks.                                                */
 
@@ -46,8 +46,9 @@ sys_cre_dtq(ID dtqid, const T_CDTQ *pk_cdtq)
 }
 
 /* ipsnd_dtq -- send one datum without waiting (from an interrupt       */
-/* handler).  A waiting receiver gets it directly; otherwise it goes to */
-/* the tail of the ring buffer.  A full buffer drops it: E_TMOUT.       */
+/* handler; psnd_dtq, the same call from a task, also comes here).      */
+/* A waiting receiver gets it directly; otherwise it goes to the tail   */
+/* of the ring buffer.  A full buffer drops it: E_TMOUT.                */
 ER
 sys_ipsnd_dtq(ID dtqid, VP_INT data)
 {

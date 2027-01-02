@@ -37,7 +37,7 @@ typedef INT		ER_UINT;	/* error code or unsigned integer */
 
 #define E_OK		0		/* success */
 #define E_NOSPT		(-9)		/* unsupported function */
-#define E_TMOUT		(-50)		/* ipsnd_dtq: the queue is full */
+#define E_TMOUT		(-50)		/* psnd_dtq / ipsnd_dtq: the queue is full */
 
 /* === Object attributes, states and special IDs ========================= */
 
@@ -106,6 +106,7 @@ typedef struct t_cdtq {
 #define TFN_SIG_SEM		(-0x23)
 #define TFN_WAI_SEM		(-0x25)
 #define TFN_CRE_DTQ		(-0x31)
+#define TFN_PSND_DTQ		(-0x36)
 #define TFN_RCV_DTQ		(-0x39)
 
 #define TFN_EXD_VGA_WRITE	(-0xe3)	/* print_at */
@@ -124,6 +125,7 @@ ER	sig_sem(ID semid);
 ER	wai_sem(ID semid);
 
 ER	cre_dtq(ID dtqid, const T_CDTQ *pk_cdtq);
+ER	psnd_dtq(ID dtqid, VP_INT data);
 ER	rcv_dtq(ID dtqid, VP_INT *p_data);
 
 #endif

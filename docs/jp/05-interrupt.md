@@ -1,8 +1,8 @@
-# 割り込みと例外
+# 5. 割り込みと例外
 
 CPU が割り込み・例外・システムコールを受けてから C の関数が呼ばれ、元の処理に戻るまでを説明する。
 対象ファイルは `i386/intr.s`、`i386/interrupt.c`、`i386/interrupt.h`、`i386/proc.c`、`i386/keyboard.c`、`kernel/syscall.c`、`lib/lib.c` である。
-どのタスクを選ぶか (スケジューリングの規則) は [kernel.md](kernel.md) で説明する。
+どのタスクを選ぶか (スケジューリングの規則) は [08-kernel.md](08-kernel.md) で説明する。
 
 ---
 
@@ -24,9 +24,12 @@ CPU は割り込み・例外を 0〜255 の番号 (ベクタ) で区別する。
 | 0x80〜0x87 | IRQ 0〜7 (マスタ PIC) | 0x80 (IRQ 0, PIT)、0x81 (IRQ 1, キーボード) |
 | 0x90〜0x97 | IRQ 8〜15 (スレーブ PIC) | 使わない |
 | 0x99 | `int $0x99` (システムコール) | `intr_syscall` |
-| 0x9A | APIC タイマー (両方の CPU) | `intr_apic_timer` ([smp.md §4](smp.md#4-apic-タイマー)) |
+| 0x9A | APIC タイマー (両方の CPU) | `intr_apic_timer` ([11-smp.md §4](11-smp.md#4-apic-タイマー)) |
 | 0xFF | Local APIC の spurious 割り込み | 共通 (`intr_unexpected`) |
 | その他 | — | 共通 (`intr_unexpected`) |
+
+Local APIC は CPU ごとに 1 つある割り込みコントローラで、APIC タイマーはその中のタイマーである。
+どちらも [11-smp.md](11-smp.md) で説明する。この章では「両方の CPU に約 8.4 ms ごとに届く割り込みがある」とだけ考えればよい。
 
 IRQ のベクタは PIC の初期化 (§4) で決める。0〜31 は CPU の例外と重なるので使えないが、
 32 以上ならどこでもよい。0x80 / 0x90 / 0x99 は v0.0.1 から引き継いだ決め打ちの値である。
@@ -97,7 +100,7 @@ PIT (Programmable Interval Timer) のチャネル 0 は、1,193,182 Hz のクロ
 を意味する。続いてデータポート 0x40 に設定値を下位・上位の順に書く。
 
 IRQ 0 が来るたびに `c_intr_irq0()` が `timer_ticks` を 1 増やし、`sched_tick()` で
-`dly_tsk` で待っているタスクの残り時間を 1 減らす ([kernel.md §6](kernel.md#6-時間待ち-dly_tsk))。
+`dly_tsk` で待っているタスクの残り時間を 1 減らす ([08-kernel.md §6](08-kernel.md#6-時間待ち-dly_tsk))。
 GDB で `print timer_ticks` とすると、起動からのティック数がわかる。
 
 ---
@@ -153,7 +156,7 @@ Ring 3 のタスクが保護に触れたときの表示例を示す。
 |----------------------|------|------|
 | `cli` | `#GP error=0 ... cs=1b` | 割り込みフラグの操作は特権命令 (IOPL = 0 のため) |
 | `int $0x80` | `#GP error=402 ... cs=1b` | ゲート 0x80 の DPL は 0。エラーコード 0x402 = ベクタ 0x80 × 8 + 2 (ビット 1 =「IDT のエントリ」) |
-| カーネルの変数 `run_tskid` を読む | `#PF address=2e2a8 error=5 ... cs=1b` | カーネルのページは U/S ビットが 0 ([boot.md §6](boot.md#6-ページング)) |
+| カーネルの変数 `run_tskid` を読む | `#PF address=2e2a8 error=5 ... cs=1b` | カーネルのページは U/S ビットが 0 ([03-boot.md §6](03-boot.md#6-ページング)) |
 | タスクの関数から `return` する | `#PF address=0 error=4 eip=0 cs=1b` | 戻りアドレス 0 (§10) へ飛ぶが、ページ 0 は割り当てていない |
 
 #PF のエラーコードは、下位 3 ビットが原因を表す。
@@ -225,7 +228,7 @@ CPU は TSS を GDT のディスクリプタ経由で参照する。`tss_init(cp
   `RESTORE_ALL` がそれを EAX に戻すので、ユーザー側の `int $0x99` の直後には EAX に戻り値が入っている
 - 引数をレジスタで渡すので、カーネルがユーザーのスタックを読む必要はない
 
-### 9.3 ディスパッチ
+### 9.3 サービスへの振り分け
 
 `syscall_dispatch()` は機能コードの `switch` 文である。未対応の機能コードには
 `E_NOSPT` を返す。引数はレジスタの値 (整数) として届くので、
@@ -257,7 +260,8 @@ CPU と SAVE_ALL はまったく同じ位置に次のフレームを作る。
 
 ### 11.1 仕組み
 
-タスクを切り替える場所は 1 か所だけで、すべての割り込みとシステムコールの出口 `intr_return` である。
+タスクの切り替え (コンテキストスイッチ。CPU のレジスタとスタックを、別のタスクのものに入れ替えること) が起きる場所は 1 か所だけで、
+すべての割り込みとシステムコールの出口 `intr_return` である。
 
 ```
  intr_return:
@@ -276,26 +280,30 @@ CPU と SAVE_ALL はまったく同じ位置に次のフレームを作る。
 
 ![タスク A からタスク B への切り替え](../images/jp/context-switch.svg)
 
-- A のフレームは A のカーネルスタックに残ったままになる。いつか A が選ばれたら、
+- A のフレームは A のカーネルスタックに残ったままになり、そのアドレスをタスクの表 `tsk[]` の A の欄 `kern_esp` に書いておく
+  (`tsk[]` は [08-kernel.md §3](08-kernel.md#3-tcb-タスク管理ブロック))。いつか A が選ばれたら、
   同じ手順で `tsk[A].kern_esp` から再開する
 - TSS の `esp0` も B のスタックに変える。次に B が Ring 3 で割り込まれたとき、
   CPU が B のカーネルスタックに切り替えるためである (§8)
 
 ### 11.2 いつ切り替えるか
 
-`switch_task()` が実際にスケジューラを呼ぶのは、`switch_request[cpu]` が 1 のときだけである。
-タスクの状態が変わる操作 (`make_ready()` / `make_wait()`、[kernel.md](kernel.md)) がこのフラグを立てる。
+`switch_task()` が実際にスケジューラ `schedule()` (その CPU で次に動かすタスクを優先度で選ぶ関数。
+[08-kernel.md §4](08-kernel.md#4-スケジューラ)) を呼ぶのは、`switch_request[cpu]` が 1 のときだけである。
+タスクの状態が変わる操作 (`make_ready()` / `make_wait()`、[08-kernel.md](08-kernel.md)) がこのフラグを立てる。
 何も変わっていなければ、タイマー割り込みのたびに同じタスクへそのまま戻る。
 もう一方の CPU が立てた要求には、その CPU の次の APIC タイマー割り込み (約 8.4 ms ごと) で気づく
-([smp.md §4](smp.md#4-apic-タイマー))。
+([11-smp.md §4](11-smp.md#4-apic-タイマー))。
 このカーネルのタスク切り替えは、タイムスライスではなくイベントで起きる。
 
 ```
- Task 1: wup_tsk(3) → int $0x99 → sys_wup_tsk → make_ready(3)  → switch_request = 1
-                                  intr_return → switch_task → schedule: Task 1 のまま (同じ優先度は割り込まない)
- Task 1: slp_tsk()  → int $0x99 → sys_slp_tsk → make_wait(1)   → switch_request = 1
-                                  intr_return → switch_task → schedule: Task 3 を選ぶ
-                                  iret → Task 3 が slp_tsk の直後から動き出す
+ 例: CPU 1 で、Task 4 (優先度 1) が文字を Task 2 (優先度 15) に渡す
+
+ Task 4: psnd_dtq(2, c) → int $0x99 → sys_ipsnd_dtq → make_ready(2)  → switch_request = 1
+                                      intr_return → switch_task → schedule: Task 4 のまま (Task 2 は優先度が低い)
+ Task 4: rcv_dtq(1, &d) → int $0x99 → sys_rcv_dtq → make_wait(4)     → switch_request = 1
+                                      intr_return → switch_task → schedule: Task 2 を選ぶ
+                                      iret → Task 2 が rcv_dtq の直後から動き出す
 ```
 
 ### 11.3 割り込みは入れ子にならない
@@ -308,7 +316,7 @@ CPU と SAVE_ALL はまったく同じ位置に次のフレームを作る。
 `switch_task()` が扱うフレームは、どれも同じ大きさである。
 
 2 つの CPU が同時にカーネルに入ることは、割り込み禁止では防げない。こちらはカーネルロックで防ぐ
-([smp.md §5](smp.md#5-カーネルロック))。入口の SAVE_ALL の直後にロックを取り、
+([11-smp.md §5](11-smp.md#5-カーネルロック))。入口の SAVE_ALL の直後にロックを取り、
 `intr_resume` の RESTORE_ALL の直前に放す。
 
 ### 11.4 システムコールの戻り値と待ち
@@ -334,10 +342,12 @@ IF = 1 の EFLAGS を読み込むことで割り込みが有効になる。
 ![キー入力からデータキューまで](../images/jp/keyboard-flow.svg)
 
 割り込みハンドラは文字をデータキューに送るだけで、画面への表示はしない。
-表示するのはキーボードタスク (Task 4) で、`rcv_dtq` で文字を待っている
-([kernel.md §7](kernel.md#7-セマフォとデータキュー))。
-`sys_ipsnd_dtq()` が待っている Task 4 を実行可能にすると `switch_request` が立ち、
-同じ IRQ 1 の出口 `intr_return` で Task 4 に切り替わる。
+表示するのはキーボードタスク (Task 4) で、`rcv_dtq` で文字を待っている。
+データキューは、割り込みハンドラやタスクから別のタスクへ 1 ワードずつデータを渡す μITRON のオブジェクトで、
+受け取る側は届くまで待つ ([08-kernel.md §7](08-kernel.md#7-セマフォとデータキュー))。
+`sys_ipsnd_dtq()` が待っている Task 4 を実行可能にすると、両方の CPU の `switch_request` が立つ。
+Task 4 は CPU 1 のタスクなので、CPU 0 は IRQ 1 の出口で元のタスクに戻り、
+CPU 1 が次の APIC タイマー割り込みの出口で Task 4 に切り替わる ([11-smp.md §4](11-smp.md#4-apic-タイマー))。
 
 送り先のデータキュー ID `key_dtq_id` は、Task 4 が起動時に拡張サービス `set_key_dtq(1)` で設定する。
 それまでの 0 のあいだ、キーは捨てる。
@@ -368,5 +378,11 @@ Ctrl を押したまま C (スキャンコード 0x2e) を押すと、`key_intr(
 
 ## 関連ドキュメント
 
-- [boot.md](boot.md) — GDT とセレクタの値
+- [03-boot.md](03-boot.md) — GDT とセレクタの値
+- [06-code-init.md](06-code-init.md) — IDT・TSS・PIC・PIT を初期化するコード
+- [07-code-entry.md](07-code-entry.md) — 入口・出口とタスクの切り替えのコード
 - `i386/video.c` — `printk` (例外メッセージの表示に使う)
+
+---
+
+[← 4. コードを読む: ビルドとブート](04-code-boot.md) ・ [目次](00-guide.md) ・ [6. コードを読む: main() と初期化 →](06-code-init.md)

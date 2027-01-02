@@ -1,4 +1,4 @@
-# ブートとビルド
+# 3. ブートとビルド
 
 電源投入から C の `main()` が呼ばれるまでの流れと、それを支えるビルドの仕組みを説明する。
 対象ファイルは `i386/boot/boot.s`、`i386/start.s`、`i386/kernel.ld`、`i386/Makefile` である。
@@ -9,8 +9,9 @@
 
 ![電源投入から main() までの流れ](../images/jp/boot-flow.svg)
 
-CPU 1 (AP) も後で同じ `start.s` を通る。CPU 0 が送る SIPI によって、
-CPU 1 は boot.s を経由せず、直接 0x3000 から実行を始める。詳しくは [smp.md](smp.md) を参照。
+CPU 1 も後で同じ `start.s` を通る。電源投入時に動き出すのは CPU 0 だけで、CPU 1 (AP、Application Processor) は
+CPU 0 に起こされるまで止まっている。CPU 0 が起動の合図 SIPI (Startup IPI) を送ると、
+CPU 1 は boot.s を経由せず、直接 0x3000 から実行を始める。詳しくは [11-smp.md §3](11-smp.md#3-ap-の起動) を参照。
 
 ---
 
@@ -160,7 +161,7 @@ start.s はシステム制御ポート 0x92 のビット 1 を立ててこの制
 
 ![GDT のディスクリプタ](../images/jp/gdt-descriptor.svg)
 
-TSS のディスクリプタは、割り込みとタスクを扱う段階で追加する ([interrupt.md](interrupt.md))。
+TSS のディスクリプタは、割り込みとタスクを扱う段階で追加する ([05-interrupt.md](05-interrupt.md))。
 
 ### 4.4 モード切り替え
 
@@ -205,7 +206,7 @@ CR0 の PE ビットを立てた時点で CPU はプロテクトモードにな�
 ![物理メモリマップ](../images/jp/memory-map.svg)
 
 - 起動時スタックは `main()` / `ap_main()` が最初のタスクに入るまでだけ使う。
-  その後、CPU はタスクごとのカーネルスタック (`kernel_stack[]`) で動く ([interrupt.md §10](interrupt.md#10-ring-3-への入り方))
+  その後、CPU はタスクごとのカーネルスタック (`kernel_stack[]`) で動く ([05-interrupt.md §10](05-interrupt.md#10-ring-3-への入り方))
 - スタックの大きさは、ユーザー用もカーネル用も 1 タスク 4 KB (`STACK_WORDS` = 1024 ワード、proc.c) である
 
 ---
@@ -218,11 +219,11 @@ CR0 の PE ビットを立てた時点で CPU はプロテクトモードにな�
 アドレスの変換は何もしない。使うのは保護の機能だけである。
 
 - Ring 3 のタスクは、ユーザーページ (`__user_start`〜`__user_end`) にしか触れない。
-  カーネルの変数 (`tsk[]` など) を読み書きしようとすると #PF になる
+  カーネルの変数 (`tsk[]` など) を読み書きしようとすると #PF (ページフォールト例外。CPU がその命令を止めてカーネルに知らせる) になる
 - ページ 0 を割り当てないので、NULL ポインタへのアクセスや、タスクの関数からの `return`
   (戻りアドレス 0) も #PF になる
 
-例外の表示例は [interrupt.md §7](interrupt.md#7-例外) を参照。
+例外の表示例は [05-interrupt.md §7](05-interrupt.md#7-例外) を参照。
 
 ### 6.2 2 段の表
 
@@ -237,7 +238,8 @@ CR0 の PE ビットを立てた時点で CPU はプロテクトモードにな�
 
 - 8 MB にしたのは、カーネルが使うものが CPU 0 の起動時スタック (0x7A0000) より下にすべて収まるからである
 - PDE はすべて U/S = 1 にし、ユーザーかどうかは PTE で決める (両方が 1 のときだけ Ring 3 から使える)
-- Local APIC の読み書きはメモリではなく APIC への命令なので、キャッシュさせない
+- Local APIC は CPU ごとにある割り込みコントローラで、レジスタが 0xFEE00000 に見える ([11-smp.md §2](11-smp.md#2-local-apic))。
+  その読み書きはメモリではなく APIC への命令なので、キャッシュさせない
 - 表は .bss にあるので最初は全部 0、つまり「存在しない」である。割り当てるエントリだけを書く
 
 ### 6.3 有効にする
@@ -253,11 +255,11 @@ CR0 の PE ビットを立てた時点で CPU はプロテクトモードにな�
 ページングは CPU ごとの設定なので、CPU 1 も `ap_main()` の最初で `paging_enable()` を呼ぶ。
 表は 2 つの CPU で共有する。
 
-CD と NW を 0 にするのは、INIT を受けた AP がキャッシュ無効 (CD = NW = 1) の状態で動き出すためである
+CD と NW を 0 にするのは、CPU 0 から INIT (起動の前に送る初期化の合図) を受けた CPU 1 が、キャッシュ無効 (CD = NW = 1) の状態で動き出すためである
 (CPU 0 は BIOS が有効にしてある)。QEMU では影響がないが、実機では CPU 1 がとても遅くなる。
 
 カーネル (Ring 0) は U/S ビットに関係なく、割り当てたすべてのページを読み書きできる。
-そのため、`ipsnd_dtq` はユーザーの変数に直接書ける ([kernel.md §7.3](kernel.md#73-データの受け渡し))。
+そのため、キーボード割り込みがキーをタスクに渡すときの `ipsnd_dtq` は、受け取るタスクの変数に直接書ける ([08-kernel.md §7.3](08-kernel.md#73-データの受け渡し))。
 
 ---
 
@@ -266,13 +268,18 @@ CD と NW を 0 にするのは、INIT を受けた AP がキャッシュ無効 
 - 画面には、BIOS のメッセージと boot.s のバナーが一瞬表示される。その後
   `video_init()` が画面を消し、`main()` のバナーが表示される
 - GDB で止めて確認する場合は `./run.sh -G` で起動し、別の端末で
-  `gdb i386/_kernel` を実行する。`break start32` でプロテクトモードに入った直後、
-  `break main` で C に入った時点で止まる。QEMU モニタの `info registers` で
+  `gdb i386/_kernel` を実行する。`hbreak start32` でプロテクトモードに入った直後、
+  `hbreak main` で C に入った時点で止まる (接続した時点ではカーネルがまだ読み込まれていないので、`break` ではなく `hbreak` を使う。
+  [14-debug.md §1.1](14-debug.md#11-break-ではなく-hbreak-を使う))。QEMU モニタの `info registers` で
   `CS =0008 ... CS32` と `A20=1` を、ページングを有効にした後は `CR0=80000011` (PG = 1) を確認できる
 
 ---
 
 ## 関連ドキュメント
 
-- [interrupt.md](interrupt.md) — IDT、TSS、割り込み、システムコール
-- [smp.md](smp.md) — CPU 1 の起動 (SIPI で start.s に入るまで)
+- [05-interrupt.md](05-interrupt.md) — IDT、TSS、割り込み、システムコール
+- [11-smp.md](11-smp.md) — CPU 1 の起動 (SIPI で start.s に入るまで)
+
+---
+
+[← 2. デモ: 画面の見方](02-demo.md) ・ [目次](00-guide.md) ・ [4. コードを読む: ビルドとブート →](04-code-boot.md)

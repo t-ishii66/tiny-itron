@@ -18,9 +18,9 @@
 <text x="122.0" y="114.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00005000</text>
 <rect x="134.0" y="110.0" width="300.0" height="30.0" rx="0" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
 <text x="284.0" y="129.7" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.user_text .user_data</text>
-<text x="122.0" y="144.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00005720</text>
+<text x="122.0" y="144.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x000057C0</text>
 <rect x="134.0" y="140.0" width="300.0" height="46.0" rx="0" fill="#dcfce7" stroke="#263238" stroke-width="1.2"/>
-<text x="284.0" y="158.6" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.user_bss   shared_count ...</text>
+<text x="284.0" y="158.6" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">.user_bss   task_count ...</text>
 <text x="284.0" y="176.8" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="13" text-anchor="middle" fill="#263238">user_stack[17][4 KB]</text>
 <text x="122.0" y="190.0" font-family="SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="12" text-anchor="end" fill="#263238">0x00017000</text>
 <rect x="134.0" y="186.0" width="300.0" height="46.0" rx="0" fill="#dbeafe" stroke="#263238" stroke-width="1.2"/>

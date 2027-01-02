@@ -303,12 +303,63 @@ def pt_regs_rows(hi=()):
 
 
 # ====================================================================== #
-# boot.md
+# 03-boot.md
 # ====================================================================== #
 
 @figure
+def overview():
+    """01-overview.md 2: the whole system on one page."""
+    f = Fig(880, 560)
+    # ring 3: the tasks, one column per CPU
+    f.lane(10, 10, 860, 150, T("タスク (Ring 3)", "tasks (ring 3)"), True)
+    for cx, cpu, fill, stroke, names in (
+            (225, 0, CPU0_BG, CPU0, ["Task 1", "Task 3", T("Task 5 (アイドル)", "Task 5 (idle)")]),
+            (655, 1, CPU1_BG, CPU1, ["Task 4", "Task 2", T("Task 6 (アイドル)", "Task 6 (idle)")])):
+        f.text(cx, 50, f"CPU {cpu}", size=14, anchor="middle", bold=True, color=stroke)
+        for i, n in enumerate(names):
+            f.box(cx - 195 + i * 132, 66, 126, 36, n, fill=fill, stroke=stroke, size=13)
+        f.text(cx, 132, T("ふだん CPU が動かしているのはここ", "where the CPU usually runs"),
+               size=12, anchor="middle", color=NOTE)
+
+    # the ways into the kernel
+    for x in (120, 550):
+        f.arrow(x, 160, x, 210, "int $0x99", mono=True, side="right")
+    f.text(230, 192, T("システムコール", "system call"), size=12, color=GREEN)
+
+    # ring 0: one kernel shared by both CPUs
+    f.lane(10, 210, 860, 170, T("カーネル (Ring 0) — 2 つの CPU で 1 つ", "kernel (ring 0) — one, shared by both CPUs"), False)
+    items = [(25, T("入口", "entry"), "SAVE_ALL"),
+             (195, T("サービス", "services"), "syscall_dispatch"),
+             (365, T("タスクの表", "task table"), "tsk[ ]"),
+             (535, T("同期・通信", "sync / comm"), "sem, dtq"),
+             (705, T("出口", "exit"), "switch_task")]
+    for x, title, sub in items:
+        f.box(x, 250, 150, 52, [title, sub], fill=WHITE, size=13, bold=True, mono=[False, True])
+    for x in (175, 345, 515, 685):
+        f.arrow(x, 276, x + 20, 276)
+    f.box(300, 322, 280, 38, T("kernel_lk: カーネル全体で 1 つのロック", "kernel_lk: one lock for the whole kernel"),
+          fill=HILITE, size=12)
+
+    # hardware
+    f.rect(10, 430, 860, 120, fill="#fff7ed", stroke="#fdba74", rx=8)
+    f.text(24, 452, T("ハードウェア", "hardware"), size=13, bold=True, color="#c2410c")
+    hw = [(30, ["PIT", T("60 回/秒", "60 per second")]),
+          (180, [T("キーボード", "keyboard"), "IRQ 1"]),
+          (350, ["Local APIC", T("タイマー (各 CPU)", "timer (each CPU)")]),
+          (540, [T("VGA 画面", "VGA screen"), "0xB8000"]),
+          (700, [T("メモリ", "memory"), "16 MB"])]
+    for x, lines in hw:
+        f.box(x, 470, 140, 56, lines, fill=HW, size=13, bold=True, mono=[False, lines[1] in ("IRQ 1", "0xB8000")])
+    f.arrow(100, 470, 100, 380, T("IRQ 0 (CPU 0)", "IRQ 0 (CPU 0)"), side="right")
+    f.arrow(250, 470, 250, 380, T("CPU 0 へ", "to CPU 0"), side="right")
+    f.arrow(420, 470, 420, 380, T("両 CPU", "both CPUs"), side="right")
+    f.arrow(610, 380, 610, 470, "print_at", mono=True, side="right")
+    return f
+
+
+@figure
 def boot_flow():
-    """boot.md 1: from power-on to main()."""
+    """03-boot.md 1: from power-on to main()."""
     steps = [
         (T("電源投入", "Power on"), HW, [
             T("BIOS がフロッピーのセクタ 0 (512 バイト) を 0x7C00 に読み込み、",
@@ -361,7 +412,7 @@ def boot_flow():
 
 @figure
 def build_flow():
-    """boot.md 2.2: the files make produces."""
+    """03-boot.md 2.2: the files make produces."""
     f = Fig(880, 300)
     f.box(20, 30, 140, 32, "boot/boot.s", mono=True)
     f.arrow(160, 46, 260, 46, "as + ld", mono=True)
@@ -395,7 +446,7 @@ def build_flow():
 
 @figure
 def floppy_layout():
-    """boot.md 2.3: the floppy image."""
+    """03-boot.md 2.3: the floppy image."""
     f = Fig(800, 160)
     y, h = 36, 50
     f.fields(20, y, 1, h, [
@@ -415,7 +466,7 @@ def floppy_layout():
 
 @figure
 def kernel_layout():
-    """boot.md 2.4: sections placed by kernel.ld."""
+    """03-boot.md 2.4: sections placed by kernel.ld."""
     f = Fig(820, 410)
     x, w, h = 150, 220, 40
     rows = [
@@ -461,7 +512,7 @@ def kernel_layout():
 
 @figure
 def gdt_descriptor():
-    """boot.md 4.3: one GDT descriptor."""
+    """03-boot.md 4.3: one GDT descriptor."""
     f = Fig(860, 240)
     f.text(30, 24, T("例: カーネルのコード (セレクタ 0x08)",
                      "Example: kernel code (selector 0x08)"), size=13, bold=True)
@@ -498,7 +549,7 @@ def gdt_descriptor():
 
 @figure
 def cpu_branch():
-    """boot.md 4.5: where the two CPUs part in start.s."""
+    """03-boot.md 4.5: where the two CPUs part in start.s."""
     f = Fig(640, 330)
     cx = 320
     f.path(f"M{cx},20 L{cx + 110},55 L{cx},90 L{cx - 110},55 Z", fill=HILITE)
@@ -529,7 +580,7 @@ def cpu_branch():
 
 @figure
 def memory_map():
-    """boot.md 5: physical memory."""
+    """03-boot.md 5: physical memory."""
     f = Fig(900, 10)
     ax, bx, bw = 122, 134, 300
     nx = bx + bw + 48			# notes column
@@ -542,7 +593,7 @@ def memory_map():
          T("start.s の 16 ビット部分だけが使う", "only the 16-bit part of start.s uses it"), False),
         ("0x00003000", [".start .text .rodata .data"], KERNEL, 30, None, True),
         ("0x00005000", [".user_text .user_data"], USER, 30, None, True),
-        ("0x00005720", [".user_bss   shared_count ...", "user_stack[17][4 KB]"], USER, 46,
+        ("0x000057C0", [".user_bss   task_count ...", "user_stack[17][4 KB]"], USER, 46,
          None, True),
         ("0x00017000", [".bss   idt, tss", "kernel_stack[17][4 KB]"], KERNEL, 46, None, True),
         ("0x00029000", ["page_dir, low_table[2], lapic_table"], KERNEL, 30,
@@ -593,7 +644,7 @@ def memory_map():
     f.brace(bx + bw + 6, t0, t1[0] + t1[1],
             [T("boot.s が読み込んだ範囲 (最大 64 KB)", "loaded by boot.s (up to 64 KB)")],
             label_y=t0 + 14)
-    u = tops["0x00005720"]
+    u = tops["0x000057C0"]
     f.brace(bx + bw + 26, t1[0], u[0] + u[1],
             [T("ユーザーページ (U/S = 1)", "user pages (U/S = 1)")], color=GREEN,
             label_y=u[0] + 24)
@@ -612,7 +663,7 @@ def memory_map():
 
 @figure
 def paging():
-    """boot.md 6.2: two-level translation."""
+    """03-boot.md 6.2: two-level translation."""
     f = Fig(820, 400)
     ax = 250
     f.text(ax - 14, 52, T("リニアアドレス", "linear address"), size=13, anchor="end", bold=True)
@@ -658,12 +709,12 @@ def paging():
 
 
 # ====================================================================== #
-# interrupt.md
+# 05-interrupt.md
 # ====================================================================== #
 
 @figure
 def interrupt_flow():
-    """interrupt.md 1: a timer interrupt, end to end."""
+    """05-interrupt.md 1: a timer interrupt, end to end."""
     f = Fig(760, 420)
     c = chain(f, 20, [(40, 120, T("PIT (タイマー)", "PIT (timer)"), HW), ("IRQ 0",),
                       (250, 80, "PIC", HW), (T("ベクタ 0x80", "vector 0x80"),),
@@ -690,7 +741,7 @@ def interrupt_flow():
 
 @figure
 def idt_gate():
-    """interrupt.md 3: one IDT gate."""
+    """05-interrupt.md 3: one IDT gate."""
     f = Fig(860, 215)
     f.fields(30, 36, 100, 56, [
         (2, "offset[15:0]", "", DATA),
@@ -715,7 +766,7 @@ def idt_gate():
 
 @figure
 def pic():
-    """interrupt.md 4: master and slave PIC."""
+    """05-interrupt.md 4: master and slave PIC."""
     f = Fig(700, 320)
     f.box(270, 30, 190, 130, [T("マスタ", "master"), T("ポート 0x20 / 0x21", "ports 0x20 / 0x21")],
           fill=HW, bold=True)
@@ -736,7 +787,7 @@ def pic():
 
 @figure
 def cpu_push():
-    """interrupt.md 6.1: what the CPU pushes."""
+    """05-interrupt.md 6.1: what the CPU pushes."""
     f = Fig(720, 300)
     rh = 30
     f.text(160, 24, T("Ring 3 から来たとき", "From ring 3"), size=14, anchor="middle", bold=True)
@@ -763,7 +814,7 @@ def cpu_push():
 
 @figure
 def pt_regs():
-    """interrupt.md 6.2: the frame SAVE_ALL completes."""
+    """05-interrupt.md 6.2: the frame SAVE_ALL completes."""
     f = Fig(560, 410)
     x, w, rh = 150, 130, 24
     tops, bot = f.stack(x, 36, w, rh, pt_regs_rows())
@@ -782,7 +833,7 @@ def pt_regs():
 
 @figure
 def tss():
-    """interrupt.md 8: how the CPU finds the kernel stack."""
+    """05-interrupt.md 8: how the CPU finds the kernel stack."""
     f = Fig(780, 290)
     x, w = 20, 400
     f.box(x, 20, w, 40, T("Ring 3 で割り込み発生", "an interrupt arrives in ring 3"), fill=USER)
@@ -813,7 +864,7 @@ def tss():
 
 @figure
 def syscall_flow():
-    """interrupt.md 9.1: print_at from ring 3 to the kernel and back."""
+    """05-interrupt.md 9.1: print_at from ring 3 to the kernel and back."""
     f = Fig(800, 555)
     f.lane(10, 10, 780, 100, "Ring 3", True)
     f.lane(10, 130, 780, 415, "Ring 0", False)
@@ -846,7 +897,7 @@ def syscall_flow():
 
 @figure
 def first_frame():
-    """interrupt.md 10: the frame a new task starts from."""
+    """05-interrupt.md 10: the frame a new task starts from."""
     f = Fig(880, 360)
     x, w, rh = 190, 250, 26
     rows = [(T("(下へ伸びる)", "(grows down)"), WHITE, 2, True),
@@ -879,7 +930,7 @@ def first_frame():
 
 @figure
 def context_switch():
-    """interrupt.md 11.1: switching from task A to task B."""
+    """05-interrupt.md 11.1: switching from task A to task B."""
     f = Fig(960, 320)
     sw = 150
 
@@ -913,7 +964,7 @@ def context_switch():
 
 @figure
 def keyboard_flow():
-    """interrupt.md 12.1: from a key press to the data queue."""
+    """05-interrupt.md 12.1: from a key press to the data queue."""
     f = Fig(820, 400)
     c = chain(f, 20, [(20, 60, T("キー", "key"), HW), ("",),
                       (120, 190, T("キーボードコントローラ", "keyboard controller"), HW),
@@ -937,12 +988,12 @@ def keyboard_flow():
 
 
 # ====================================================================== #
-# kernel.md
+# 08-kernel.md
 # ====================================================================== #
 
 @figure
 def task_states():
-    """kernel.md 2: task states."""
+    """08-kernel.md 2: task states."""
     f = Fig(900, 310)
 
     def state(x, y, name, sub, fill, dash=False):
@@ -968,7 +1019,7 @@ def task_states():
 
 @figure
 def wakeup_early():
-    """kernel.md 5.1: a wakeup that arrives before slp_tsk."""
+    """08-kernel.md 5.1: a wakeup that arrives before slp_tsk."""
     f = Fig(760, 250)
     x1, x3 = 160, 450
     f.lifeline(x1, 20, 230, "Task 1", CPU0_BG, CPU0)
@@ -985,25 +1036,25 @@ def wakeup_early():
 
 @figure
 def sleep_wakeup():
-    """kernel.md 5.1: Task 1 and Task 3 take turns."""
+    """08-kernel.md 5.1: two tasks take turns with slp_tsk / wup_tsk."""
     f = Fig(760, 420)
     x1, x3 = 230, 520
-    f.lifeline(x1, 20, 400, "Task 1", CPU0_BG, CPU0)
-    f.lifeline(x3, 20, 400, "Task 3", CPU0_BG, CPU0)
+    f.lifeline(x1, 20, 400, "Task A", CPU0_BG, CPU0)
+    f.lifeline(x3, 20, 400, "Task B", CPU0_BG, CPU0)
     f.bar(x1, 52, 250, CPU0)
     f.bar(x3, 250, 350, CPU0)
     f.bar(x1, 350, 400, CPU0)
-    f.arrow(x1 + 6, 80, x3 - 6, 80, "cre_tsk(3)", mono=True)
+    f.arrow(x1 + 6, 80, x3 - 6, 80, "cre_tsk(B)", mono=True)
     f.text(x3 + 16, 84, T("(生成されたが、まだ順番が来ない)", "(created, not yet its turn)"),
            size=12, color=NOTE)
     f.rect(110, 120, 600, 250, fill="none", stroke="#90a4ae", rx=4, dash=True)
     f.text(120, 138, T("繰り返し", "loop"), size=12, bold=True, color=NOTE)
-    f.text(x1 - 14, 164, T("数えて表示", "count and draw"), size=13, anchor="end")
-    f.arrow(x1 + 6, 200, x3 - 6, 200, "wup_tsk(3)", mono=True)
+    f.text(x1 - 14, 164, T("処理する", "does its work"), size=13, anchor="end")
+    f.arrow(x1 + 6, 200, x3 - 6, 200, "wup_tsk(B)", mono=True)
     f.text(x3 + 16, 204, T("起床 (実行可能になる)", "woken (becomes ready)"), size=12, color=NOTE)
     f.text(x1 - 14, 254, "slp_tsk()", size=13, mono=True, anchor="end")
-    f.text(x3 + 16, 284, T("数えて表示", "count and draw"), size=13)
-    f.arrow(x3 - 6, 320, x1 + 6, 320, "wup_tsk(1)", mono=True)
+    f.text(x3 + 16, 284, T("処理する", "does its work"), size=13)
+    f.arrow(x3 - 6, 320, x1 + 6, 320, "wup_tsk(A)", mono=True)
     f.text(x1 - 14, 324, T("起床", "woken"), size=12, anchor="end", color=NOTE)
     f.text(x3 + 16, 354, "slp_tsk()", size=13, mono=True)
     f.rect(560, 386, 14, 12, fill=CPU0, stroke=CPU0, rx=2)
@@ -1012,42 +1063,75 @@ def sleep_wakeup():
 
 
 @figure
-def key_path():
-    """kernel.md 7.1 and demo.md 3.3: a key from IRQ 1 to Task 4."""
-    f = Fig(780, 130)
-    y, h = 30, 40
+def relay_path():
+    """02-demo.md 3 and 08-kernel.md 7.1: a key through the bucket relay."""
+    f = Fig(780, 640)
+    cx, tw, qw, h = 400, 130, 90, 40
+    tx, qx = cx - tw / 2, cx - qw / 2
 
-    def queue(x, name):
-        f.rect(x, y, 90, h, fill=DATA)
+    def queue(y, name):
+        f.rect(qx, y, qw, h, fill=DATA)
         for i in range(1, 4):
-            f.line([(x + 90 - i * 12, y), (x + 90 - i * 12, y + h)], arrow=False,
+            f.line([(qx + qw - i * 12, y), (qx + qw - i * 12, y + h)], arrow=False,
                    color="#94a3b8", sw=0.8)
-        f.text(x + 29, y + 25, name, size=13, mono=True, anchor="middle", bold=True)
+        f.text(qx + 29, y + 25, name, size=13, mono=True, anchor="middle", bold=True)
 
-    f.box(10, y, 60, h, T("キー", "key"), fill=HW, size=13)
-    f.arrow(70, y + 20, 140, y + 20, "IRQ 1", mono=True)
-    f.box(140, y, 100, h, "key_intr", fill=CPU0_BG, mono=True, size=13, stroke=CPU0)
-    f.arrow(240, y + 20, 330, y + 20, "ipsnd_dtq", mono=True)
-    queue(330, "dtq 1")
-    f.arrow(420, y + 20, 500, y + 20, "rcv_dtq", mono=True)
-    f.box(500, y, 90, h, "Task 4", fill=CPU1_BG, size=13, stroke=CPU1, bold=True)
-    f.arrow(590, y + 20, 670, y + 20, "print_at", mono=True)
-    f.box(670, y, 90, h, T("画面", "screen"), fill=HW, size=13)
-    f.text(190, y + 64, T("CPU 0 の割り込みハンドラ", "CPU 0 interrupt handler"), size=12,
+    def task(y, name, cpu):
+        fill, stroke = (CPU0_BG, CPU0) if cpu == 0 else (CPU1_BG, CPU1)
+        f.box(tx, y, tw, h, name, fill=fill, size=13, stroke=stroke, bold=True)
+        f.text(tx + tw + 10, y + 25, f"CPU {cpu}", size=12, color=stroke)
+
+    def down(y1, y2, label):
+        f.arrow(cx, y1, cx, y2, label, mono=True, side="right")
+
+    # the key, read on CPU 0
+    y = 20
+    f.box(20, y, 70, h, T("キー", "key"), fill=HW, size=13)
+    f.arrow(90, y + 20, 160, y + 20, "IRQ 1", mono=True)
+    f.box(160, y, 110, h, "key_intr", fill=CPU0_BG, mono=True, size=13, stroke=CPU0)
+    f.text(215, y + 60, T("CPU 0 の割り込みハンドラ", "CPU 0 interrupt handler"), size=12,
            anchor="middle", color=CPU0)
-    f.text(375, y + 64, T("データキュー", "data queue"), size=12, anchor="middle", color=NOTE)
-    f.text(545, y + 64, "CPU 1", size=12, anchor="middle", color=CPU1)
-    f.text(715, y + 64, "VGA", size=12, anchor="middle", color=NOTE)
+    f.arrow(270, y + 20, qx, y + 20, "ipsnd_dtq", mono=True)
+    queue(y, "dtq 1")
+
+    # dtq 3 is where the character moves from CPU 1 to CPU 0
+    f.line([(40, 360), (560, 360)], arrow=False, color=NOTE, dash=True, sw=1)
+    f.text(40, 352, "CPU 1", size=12, color=CPU1)
+    f.text(40, 376, "CPU 0", size=12, color=CPU0)
+
+    # the relay, top to bottom as on the screen
+    rows = [(100, "Task 4", 1, T("キーを表示", "shows the key")),
+            (260, "Task 2", 1, T("0.2 秒持って表示", "holds 0.2 s, shows")),
+            (420, "Task 3", 0, T("0.2 秒持って表示", "holds 0.2 s, shows")),
+            (580, "Task 1", 0, T("0.2 秒持って表示", "holds 0.2 s, shows"))]
+    for i, (ty, name, cpu, note) in enumerate(rows):
+        down(ty - 40, ty, "rcv_dtq")
+        task(ty, name, cpu)
+        f.text(tx - 14, ty + 25, note, size=12, anchor="end", color=NOTE)
+        if i < 3:
+            down(ty + h, ty + 80, "psnd_dtq")
+            queue(ty + 80, f"dtq {i + 2}")
+
+    # semaphore 1: the buckets
+    sx, sy, sw_, sh = 610, 320, 140, 80
+    f.box(sx, sy, sw_, sh, ["sem 1", T("バケツ 3 個", "3 buckets")], fill=HILITE, mono=[True, False],
+          size=13, bold=True)
+    f.line([(tx + tw + 55, 120), (sx + sw_ / 2, 120), (sx + sw_ / 2, sy)])
+    f.text(sx + sw_ / 2 + 8, 150, "wai_sem", size=12, mono=True, color=NOTE)
+    f.text(sx + sw_ / 2 + 8, 166, T("1 個取る", "takes one"), size=12, color=NOTE)
+    f.line([(tx + tw + 55, 600), (sx + sw_ / 2, 600), (sx + sw_ / 2, sy + sh)])
+    f.text(sx + sw_ / 2 + 8, 560, "sig_sem", size=12, mono=True, color=NOTE)
+    f.text(sx + sw_ / 2 + 8, 576, T("1 個返す", "gives one back"), size=12, color=NOTE)
     return f
 
 
 # ====================================================================== #
-# smp.md
+# 11-smp.md
 # ====================================================================== #
 
 @figure
 def ap_start():
-    """smp.md 3.1: CPU 0 wakes CPU 1."""
+    """11-smp.md 3.1: CPU 0 wakes CPU 1."""
     f = Fig(900, 460)
     x0, x1 = 210, 560
     f.lifeline(x0, 20, 440, "CPU 0 (BSP)", CPU0_BG, CPU0)
@@ -1081,12 +1165,12 @@ def ap_start():
 
 
 # ====================================================================== #
-# demo.md
+# 02-demo.md
 # ====================================================================== #
 
 @figure
 def vga_cell():
-    """demo.md 4.1: one VGA text cell."""
+    """02-demo.md 4.1: one VGA text cell."""
     f = Fig(700, 200)
     f.text(30, 30, T("セル (row, col) のアドレス = 0xB8000 + (row × 80 + col) × 2",
                      "address of cell (row, col) = 0xB8000 + (row × 80 + col) × 2"),
